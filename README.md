@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/project.png" alt="두레 프로젝트 화면: Claude Code가 만들고 Codex가 검토하는 모습" width="900">
+  <img src="docs/images/demo.gif" alt="두레 둘러보기: 한 줄로 설치해 켜고, 프로젝트의 두 에이전트에게 같이 부탁하고, 위험한 일은 거부하고, 디스코드 연결 안내를 따라가는 모습" width="100%">
 </p>
 
 ---
