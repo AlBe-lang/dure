@@ -15,10 +15,10 @@ export const LANGS = [
 ];
 
 export const UI = {
-  ko: { copy: "복사", copied: "복사했어요", lang: "언어", title: "두레 Dure" },
-  en: { copy: "Copy", copied: "Copied", lang: "Language", title: "Dure" },
-  ja: { copy: "コピー", copied: "コピーしました", lang: "言語", title: "Dure" },
-  zh: { copy: "复制", copied: "已复制", lang: "语言", title: "Dure" },
+  ko: { copy: "복사", copied: "복사했어요", lang: "언어", title: "두레 Dure — 여러 AI 코딩 에이전트를 한 화면에서" },
+  en: { copy: "Copy", copied: "Copied", lang: "Language", title: "Dure — Run AI coding agents together in one window" },
+  ja: { copy: "コピー", copied: "コピーしました", lang: "言語", title: "Dure — 複数の AI コーディングエージェントをひとつの画面で" },
+  zh: { copy: "复制", copied: "已复制", lang: "语言", title: "Dure — 在一个界面中让多个 AI 编程代理协同工作" },
 };
 
 export const T = {

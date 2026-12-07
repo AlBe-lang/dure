@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://albe-lang.github.io/dure/sitemap.xml
