@@ -1,6 +1,6 @@
 {
   "name": "dure-agents",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "description": "여러 AI 코딩 에이전트 CLI를 한 화면에서 같이 일하게 하는 내 컴퓨터 전용 작업 화면 (두레)",
   "keywords": [
