@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>두레 Dure</title>
+<meta content="여러 AI 코딩 에이전트를 한 화면에서, 같이 일하게. 두레는 내 컴퓨터에서만 도는 무료 작업 화면이에요." name="description"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="두레 Dure"/>
+<meta property="og:description" content="여러 AI 코딩 에이전트를 한 화면에서, 같이 일하게. 내 컴퓨터에서만 도는 무료 작업 화면이에요."/>
+<meta property="og:url" content="https://albe-lang.github.io/dure/"/>
+<meta property="og:image" content="https://albe-lang.github.io/dure/images/project.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<link href="favicon.png" rel="icon" type="image/png"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&amp;family=Nanum+Pen+Script&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet"/>
+<link href="msg.css" rel="stylesheet"/>
+<link href="v2.css" rel="stylesheet"/>
+</head>
+<body>
+<button aria-label="맨 위로" class="return-btn" id="return-btn" type="button">
+<svg aria-hidden="true" viewbox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+</button>
+<header class="header" id="header">
+<div class="container header__in">
+<a class="header__logo" href="#top"><img alt="" height="28" src="images/logo.png" width="28"/>두레</a>
+<nav aria-label="주 메뉴" class="header__nav">
+<a class="link-line" data-i18n="t0" href="#flip">두레란?</a>
+<a class="link-line" data-i18n="t1" href="#steps">기능</a>
+<a class="link-line" data-i18n="t2" href="#numbers">설치</a>
+<a class="link-line" data-i18n="t3" href="#guide">사용 가이드</a>
+</nav>
+<div class="lang" id="lang">
+<button aria-controls="lang-list" aria-expanded="false" aria-haspopup="true" aria-label="언어" class="lang__btn" id="lang-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"></path></svg><span id="lang-cur">KO</span></button>
+<ul class="lang__list" id="lang-list" hidden="">
+<li><button data-lang="ko" lang="ko" type="button">한국어</button></li>
+<li><button data-lang="en" lang="en" type="button">English</button></li>
+<li><button data-lang="ja" lang="ja" type="button">日本語</button></li>
+<li><button data-lang="zh" lang="zh" type="button">简体中文</button></li>
+</ul>
+</div>
+<a class="pill" data-i18n="t4" href="#download">시작하기</a>
+<button aria-controls="mobile-menu" aria-expanded="false" aria-label="메뉴 열기" class="header__toggle" id="open-menu" type="button"><i></i><i></i><i></i></button>
+</div>
+<div class="mobile-menu" hidden="" id="mobile-menu">
+<div class="container mobile-menu__in">
+<div class="mobile-menu__top">
+<a class="header__logo" href="#top"><img alt="" height="28" src="images/logo.png" width="28"/>두레</a>
+<button aria-label="메뉴 닫기" class="mobile-menu__close" id="close-menu" type="button"><i></i><i></i></button>
+</div>
+<nav aria-label="주 메뉴" class="mobile-menu__nav">
+<a data-i18n="t5" href="#flip">두레란?</a><a data-i18n="t6" href="#steps">기능</a><a data-i18n="t7" href="#numbers">설치</a><a data-i18n="t8" href="#guide">사용 가이드</a>
+</nav>
+<a class="pill pill--wide" data-i18n="t9" href="#download">시작하기</a>
+</div>
+</div>
+</header>
+<!-- 3D 모형: 화면에 고정, 스크롤에 따라 움직인다 -->
+<div aria-hidden="true" class="model" id="model"></div>
+<main class="main" id="top">
+<div aria-hidden="true" class="glows" id="glows"><i></i><i></i><i></i></div>
+<button aria-label="아래로 내려 보기" class="pointer" id="scroll-btn" type="button">
+<svg aria-hidden="true" class="pointer__mouse" viewbox="0 0 16 24"><rect height="22" rx="7" width="14" x="1" y="1"></rect><path d="M8 6v4"></path></svg>
+<svg aria-hidden="true" class="pointer__arrow" viewbox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"></path></svg>
+</button>
+<!-- 첫 화면 -->
+<section class="hero" id="hero">
+<div class="container hero__in">
+<div class="hero__box">
+<span class="hero__script" data-i18n="t10">같이 일하는</span>
+<h1 class="hero__title"><span>두</span><img alt="" class="hero__fallback" id="hero-fallback" src="images/logo.png"/><span>레</span></h1>
+<p class="hero__lead" data-i18n="t11"><strong>비전공자도, 터미널이 어려운 사람도, 개발을 전혀 몰라도 <br/>쉽게 개발할 수 있어요!</strong>Claude Code · Codex · Gemini를 한 화면에 띄우고 같이 일하게 하세요. 모든 것은 내 컴퓨터 안에서만 돌아요.</p>
+<a class="pill pill--big" data-i18n="t12" href="#g-install">설치하기<small>v0.1.1 · 무료 · macOS · Windows</small></a>
+</div>
+</div>
+</section>
+<div id="transition"></div>
+<!-- 왜 두레: 떨어져 있던 ㄷ과 ㄹ이 여기서 맞물린다 -->
+<section class="flip" id="flip">
+<div class="container">
+<div class="heading-box">
+<h2 class="big-heading anim" data-i18n="t13">에이전트는 <em>여럿</em><br/>결정은 <em>한 사람</em></h2>
+<p class="flip__text anim" data-i18n="t14">두레는 이웃이 모여 차례로 함께 일하던 풍습이에요. 로고의 ㄷ과 ㄹ처럼, 두레 안의 에이전트들은 닿지 않고 맞물려 일해요. 하나가 만들면 다른 하나가 검토하고, 중요한 결정은 언제나 사람이 해요.</p>
+</div>
+<div class="flip__shadow anim"></div>
+</div>
+</section>
+<!-- 기능: 카드가 한 장씩 위로 겹쳐 올라온다 -->
+<section aria-label="주요 기능" class="steps" id="steps">
+<div aria-hidden="true" class="steps__dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="steps__cards">
+<article class="card card--1">
+<h3 class="card__title" data-i18n="t15">한 화면에<br/>모든 대화<span class="card__script">한눈에</span></h3>
+<div class="card__body">
+<svg aria-hidden="true" class="card__quote" viewbox="0 0 31 21"><path d="M0 21V12C0 5 4 1 11 0v4c-4 1-6 3-6 7h6v10zm19 0V12c0-7 4-11 11-12v4c-4 1-6 3-6 7h6v10z"></path></svg>
+<p class="card__lead" data-i18n="t16">어떤 대화가 나를 기다리는지 바로 보여요.</p>
+<p class="card__text" data-i18n="t17">대화마다 에이전트 하나가 고른 폴더 안에서만 일해요. 확인 필요 · 일하는 중 · 끝남이 홈에 모이고, 껐다 켜도 대화가 이어져요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<img alt="두레 홈 화면" class="card__shot" loading="lazy" src="images/home.png"/>
+</article>
+<article class="card card--2">
+<h3 class="card__title" data-i18n="t18">만들고<br/>검토하고<span class="card__script">주고받기</span></h3>
+<div class="card__body">
+<svg aria-hidden="true" class="card__quote" viewbox="0 0 31 21"><path d="M0 21V12C0 5 4 1 11 0v4c-4 1-6 3-6 7h6v10zm19 0V12c0-7 4-11 11-12v4c-4 1-6 3-6 7h6v10z"></path></svg>
+<p class="card__lead" data-i18n="t19">Claude가 만들면, Codex가 검토해요.</p>
+<p class="card__text" data-i18n="t20">대화를 한 프로젝트로 묶고 Maker와 Reviewer를 정하면, 다 만든 일이 검토로 자동으로 넘어가요. 넘기기 횟수와 토큰에 상한이 있어 끝없이 돌지 않아요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<img alt="두레 프로젝트 화면" class="card__shot" loading="lazy" src="images/project.png"/>
+</article>
+<article class="card card--3">
+<h3 class="card__title" data-i18n="t21">해도<br/>될까요?<span class="card__script">쉬운 말로</span></h3>
+<div class="card__body">
+<svg aria-hidden="true" class="card__quote" viewbox="0 0 31 21"><path d="M0 21V12C0 5 4 1 11 0v4c-4 1-6 3-6 7h6v10zm19 0V12c0-7 4-11 11-12v4c-4 1-6 3-6 7h6v10z"></path></svg>
+<p class="card__lead" data-i18n="t22">위험한 일은 빨간 카드로 물어요.</p>
+<p class="card__text" data-i18n="t23">파일을 고치거나 명령을 실행하기 전에 위험 · 주의 · 보통으로 나눠 물어요. 지우기, 폴더 밖 접근, 설치, git push는 "항상 허용"을 막아요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<img alt="빨간 권한 카드" class="card__shot" loading="lazy" src="images/permission.png"/>
+</article>
+<article class="card card--4 card--wide">
+<h3 class="card__title" data-i18n="t24">끝나면<br/>알려줘요<span class="card__script">메신저로도</span></h3>
+<div class="card__body">
+<svg aria-hidden="true" class="card__quote" viewBox="0 0 31 21"><path d="M0 21V12C0 5 4 1 11 0v4c-4 1-6 3-6 7h6v10zm19 0V12c0-7 4-11 11-12v4c-4 1-6 3-6 7h6v10z"></path></svg>
+<p class="card__lead" data-i18n="t25">끝날 때마다, 허용이 필요할 때마다 알려요.</p>
+<p class="card__text" data-i18n="t26">작업이 끝날 때마다, 권한 허용이 필요할 때마다 컴퓨터 알림과 슬랙 · 디스코드 · 텔레그램 · 카카오톡으로 알려요. 계속 들여다보지 않아도 되고, 대화 내용은 보내지 않아요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<div class="card__media msgduo" aria-label="Slack과 Discord로 받은 두레 알림 예시">
+<div class="mx mx-discord msgduo__back">
+<div class="mx-discord__servers"><i></i><i class="on"></i><i></i></div>
+<div class="mx-discord__side"><p class="mx-discord__server" data-i18n="t140">내 작업실</p><p class="mx-discord__h" data-i18n="t148">채팅 채널</p><p class="mx-discord__ch" data-i18n="t149">일반</p><p class="mx-discord__ch on" data-i18n="t141">두레-알림</p></div>
+<div class="mx-discord__main"><p class="mx-discord__top" data-i18n="t141">두레-알림</p>
+<div class="mx-discord__msgs"><div class="mx-discord__msg"><span class="mx-ava"></span><div>
+<p class="mx-discord__who">Dure<em data-i18n="t142">앱</em><time data-i18n="t150">오늘 오후 2:41</time></p>
+<div class="mx-embed" style="--c:#3f8f6b"><p class="mx-embed__title" data-i18n="t151">✅ 일을 끝냈어요</p><p data-i18n="t152"><b>동네빵집-홈페이지</b>의 <b>Codex</b>가 검토를 마쳤어요.</p>
+<div class="mx-embed__fields" data-i18n="t153"><p><b>걸린 시간</b>4분 12초</p><p><b>바뀐 파일</b>2개</p></div>
+<p class="mx-embed__link" data-i18n="t154">두레에서 열기 ↗</p><p class="mx-embed__foot" data-i18n="t155">두레 · 대화 내용은 보내지 않아요</p></div>
+</div></div></div></div>
+</div>
+<div class="mx mx-slack msgduo__front">
+<div class="mx-slack__teams"><i class="on"></i><i></i><i></i></div>
+<div class="mx-slack__side"><p class="mx-slack__team"><span data-i18n="t140">내 작업실</span></p><p class="mx-slack__ch">general</p><p class="mx-slack__ch on" data-i18n="t141">두레-알림</p></div>
+<div class="mx-slack__main"><p class="mx-slack__top" data-i18n="t141">두레-알림</p>
+<div class="mx-slack__msgs"><div class="mx-slack__msg"><span class="mx-ava"></span><div>
+<p class="mx-slack__who">Dure<em data-i18n="t142">앱</em><time data-i18n="t143">오후 2:32</time></p>
+<div class="mx-blk"><p class="mx-blk__head" data-i18n="t144">🟠 확인이 필요해요</p><p data-i18n="t145"><b>동네빵집-홈페이지</b>의 <b>Claude Code</b>가 허용을 기다려요.</p>
+<div class="mx-blk__div"></div><div class="mx-blk__fields" data-i18n="t146"><p><b>단계</b><code>주의</code></p><p><b>요청</b><code>부품 설치</code></p></div>
+<div class="mx-blk__btns"><span class="pri" data-i18n="t147">두레에서 열기</span></div></div>
+</div></div></div></div>
+</div>
+</div>
+</article>
+<article class="card card--5">
+<h3 class="card__title" data-i18n="t103">휴대폰에서도<br/>이어서<span class="card__script">어디서나</span></h3>
+<div class="card__body">
+<p class="card__lead" data-i18n="t105">밖에서도 내 컴퓨터의 두레를 써요.</p>
+<p class="card__text" data-i18n="t106">두레는 집이나 회사 컴퓨터에서 그대로 돌고, 휴대폰은 QR로 한 번 연결해 원격 화면처럼 써요. 권한 카드를 허용하고, 짧은 부탁을 보내고, 끝났다는 알림을 받아요. 앱 설치 없이 홈 화면에 추가하면 돼요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<div class="card__media phone"><img alt="휴대폰 폭의 두레 화면" loading="lazy" src="images/phone.png"/></div>
+</article>
+<article class="card card--6">
+<h3 class="card__title" data-i18n="t107">VS Code로<br/>열어 보기<span class="card__script">코드도 직접</span></h3>
+<div class="card__body">
+<p class="card__lead" data-i18n="t108">코드를 볼 줄 안다면, 바로 열어서 확인해요.</p>
+<p class="card__text" data-i18n="t109">대화나 프로젝트의 ⋯ 메뉴에서 "VS Code로 열기"를 누르면 작업 중인 폴더가 VS Code에서 열려요. 소스 코드에 든 VS Code 확장을 설치하면 VS Code 안에서도 두레 대화를 볼 수 있어요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<div class="card__media ide" aria-label="VS Code로 열기 예시">
+<div class="ide__menu"><p data-i18n="t128">프로젝트에서 빼기</p><p data-i18n="t129">크게 보기</p><p class="is-on" data-i18n="t130">VS Code로 열기</p><p data-i18n="t131">대화 닫기</p></div>
+<div class="ide__win"><p class="ide__bar">동네빵집-홈페이지 — Visual Studio Code</p>
+<div class="ide__body"><ul class="ide__tree"><li>index.html</li><li>menu.json</li><li>images/</li></ul>
+<pre class="ide__code"><code>&lt;section class="menu"&gt;
+  &lt;h2&gt;오늘의 빵&lt;/h2&gt;
+  &lt;ul&gt;
+    &lt;li&gt;소금빵 &lt;b&gt;3,200원&lt;/b&gt;&lt;/li&gt;
+    &lt;li&gt;바게트 &lt;b&gt;4,500원&lt;/b&gt;&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/section&gt;</code></pre></div></div>
+</div>
+</article>
+<article class="card card--7">
+<h3 class="card__title" data-i18n="t110">"두레"<br/>한 마디면<span class="card__script">바로 시작</span></h3>
+<div class="card__body">
+<svg aria-hidden="true" class="card__quote" viewBox="0 0 31 21"><path d="M0 21V12C0 5 4 1 11 0v4c-4 1-6 3-6 7h6v10zm19 0V12c0-7 4-11 11-12v4c-4 1-6 3-6 7h6v10z"></path></svg>
+<p class="card__lead" data-i18n="t111">터미널에 두레라고만 치면 켜져요.</p>
+<p class="card__text" data-i18n="t112">복잡한 설정이 없어요. 두레 또는 dure를 입력하면 서버가 켜지고 브라우저가 열려요. 이 컴퓨터에 설치된 에이전트는 알아서 찾아요.</p>
+<div aria-hidden="true" class="card__slot"></div>
+</div>
+<div class="card__media term" aria-label="터미널 예시">
+<p class="term__bar"><i></i><i></i><i></i></p>
+<pre class="term__body"><code><span class="term__ps">~ %</span> 두레
+<span data-i18n="t113">두레 0.1.1이 켜졌어요.
+  주소: http://127.0.0.1:8795/?t=•••••
+  끄려면 이 창에서 Ctrl+C를 누르세요.</span></code></pre>
+</div>
+</article>
+</div>
+</section>
+<div id="second-transition"></div>
+<!-- 설치 세 단계: 번호가 차례로 밝아진다 -->
+<section class="numbers" id="numbers">
+<div class="container numbers__in">
+<h2 class="big-heading anim" data-i18n="t27">설치는 <em>세 단계</em></h2>
+<ol class="numbers__list">
+<li class="num"><b class="num__n">1</b><div><h3 data-i18n="t28">설치</h3><p data-i18n="t29">터미널에 <code>npm install -g dure-agents</code> 한 줄이면 돼요. Node.js 24 이상이 필요해요.</p></div></li>
+<li class="num"><b class="num__n">2</b><div><h3 data-i18n="t30">열기</h3><p data-i18n="t31">터미널에 <code>두레</code> 한 마디면 켜져요. 브라우저에 작업 화면이 뜨고, 설치된 에이전트는 알아서 찾아요.</p></div></li>
+<li class="num"><b class="num__n">3</b><div><h3 data-i18n="t32">부탁하기</h3><p data-i18n="t33">에이전트와 폴더를 고르고 하고 싶은 일을 적어요.</p></div></li>
+</ol>
+</div>
+</section>
+<!-- 여기부터는 읽는 구획: 모형을 숨긴다 -->
+<div class="read" id="read">
+<section class="guide" id="guide">
+<div class="container guide__in">
+<nav aria-label="가이드 목차" class="toc">
+<p data-i18n="t34">사용 가이드</p>
+<a data-i18n="t35" href="#g-install">1. 설치</a><a data-i18n="t36" href="#g-first">2. 첫 대화</a><a data-i18n="t37" href="#g-perm">3. 권한 카드</a><a data-i18n="t38" href="#g-project">4. 프로젝트로 같이</a><a data-i18n="t39" href="#g-notify">5. 알림 받기</a><a data-i18n="t40" href="#g-agents">6. 에이전트</a><a data-i18n="t41" href="#g-data">7. 데이터와 지우기</a><a data-i18n="t116" href="#g-mobile">8. 휴대폰에서 쓰기</a><a data-i18n="t117" href="#g-ide">9. VS Code로 열기</a><a data-i18n="t118" href="#g-lang">10. 언어 바꾸기</a>
+</nav>
+<div class="doc">
+<h2 class="doc__title" data-i18n="t42">사용 가이드</h2>
+<h3 data-i18n="t43" id="g-install">1. 설치</h3>
+<p data-i18n="t44">쓰고 싶은 에이전트 CLI를 먼저 하나 이상 설치하고 로그인해 두세요.</p>
+<div aria-label="설치 방법" class="tabs" role="tablist">
+<button aria-selected="true" data-tab="npm" role="tab" type="button">npm</button>
+<button aria-selected="false" data-i18n="t46" data-tab="source" role="tab" type="button">소스 코드</button>
+</div>
+<div class="tabpanel" data-panel="npm"><p data-i18n="t50">Node.js 24 이상이 필요해요.</p><pre><code>npm install -g dure-agents
+두레</code><button class="copy" type="button">복사</button></pre></div>
+<div class="tabpanel" data-panel="source" hidden=""><p data-i18n="t51">Node.js 24 이상이 필요해요.</p><pre><code>git clone https://github.com/AlBe-lang/dure.git dure
+cd dure
+npm install
+./run.sh</code><button class="copy" type="button">복사</button></pre></div>
+<p class="tip" data-i18n="t115">설치한 뒤에는 터미널에 <code>두레</code> 또는 <code>dure</code>만 치면 켜져요.</p>
+<h3 data-i18n="t52" id="g-first">2. 첫 대화</h3>
+<ol class="steps-list"><li data-i18n="t53">오른쪽 위 <b>새 대화</b>를 눌러요.</li><li data-i18n="t54">에이전트와 작업 폴더를 골라요.</li><li data-i18n="t55">하고 싶은 일을 적어요. 예: "동네 빵집 메뉴판 홈페이지 만들어 줘"</li><li data-i18n="t56">만든 파일은 <b>바뀐 파일</b> 목록에서 이름을 눌러 편집기로 바로 열어 봐요.</li></ol>
+<h3 data-i18n="t57" id="g-perm">3. 권한 카드</h3>
+<table class="tbl">
+<thead><tr><th data-i18n="t58">색</th><th data-i18n="t59">뜻</th><th data-i18n="t60">버튼</th></tr></thead>
+<tbody>
+<tr><td><span class="chip chip--ok" data-i18n="t61">보통</span></td><td data-i18n="t62">폴더 안 파일 읽기처럼 안전한 일</td><td data-i18n="t63">허용 · 거부</td></tr>
+<tr><td><span class="chip chip--warn" data-i18n="t64">주의</span></td><td data-i18n="t65">파일 고치기, 부품 설치처럼 되돌릴 수 있는 일</td><td data-i18n="t66">허용 · 거부 · 항상 허용</td></tr>
+<tr><td><span class="chip chip--bad" data-i18n="t67">위험</span></td><td data-i18n="t68">지우기, 폴더 밖 접근, git push처럼 되돌리기 어려운 일</td><td data-i18n="t69">그래도 허용 · 거부</td></tr>
+</tbody>
+</table>
+<h3 data-i18n="t70" id="g-project">4. 프로젝트로 같이</h3>
+<p data-i18n="t71"><b>새 프로젝트</b>로 시작하거나, ⌘를 누른 채 대화를 차례로 클릭하면 묶여요. <b>Maker, Reviewer</b>는 하나만 고치고 나머지는 검토, <b>Together</b>는 모두 고치되 같은 폴더에서는 차례를 기다려요.</p>
+<h3 data-i18n="t72" id="g-notify">5. 알림 받기</h3>
+<p data-i18n="t73">설정 → 알림에서 메신저를 고르고 토큰을 넣어요. 토큰은 macOS 키체인에만 저장돼요.</p>
+<h3 data-i18n="t74" id="g-agents">6. 에이전트</h3>
+<table class="tbl">
+<thead><tr><th data-i18n="t75">에이전트</th><th data-i18n="t76">로그인</th></tr></thead>
+<tbody>
+<tr><td>Claude Code · Codex</td><td data-i18n="t77">구독 또는 API 키</td></tr>
+<tr><td>Gemini (Antigravity)</td><td data-i18n="t78">Google 계정</td></tr>
+<tr><td>Gemini CLI · Kimi CLI · OpenCode</td><td data-i18n="t79">각 CLI 안내 (실험적. Gemini CLI는 API 키만)</td></tr>
+<tr><td data-i18n="t80">그 밖의 ACP 에이전트</td><td data-i18n="t81">설정 → 에이전트 → 직접 추가</td></tr>
+</tbody>
+</table>
+<h3 data-i18n="t82" id="g-data">7. 데이터와 지우기</h3>
+<p data-i18n="t83">설정과 대화는 <code>~/.dure/</code>에, 키와 토큰은 운영체제의 안전한 저장소에 있어요. 지우려면 <code>npm uninstall -g dure-agents</code>를 실행하고 이 폴더를 지우면 돼요.</p>
+<h3 data-i18n="t116" id="g-mobile">8. 휴대폰에서 쓰기</h3>
+<ol class="steps-list" data-i18n="t121"><li>컴퓨터와 휴대폰에 Tailscale을 설치하고 같은 계정으로 로그인해요.</li><li>컴퓨터에서 두레를 켜고 설정 → <b>휴대폰</b>에서 <b>휴대폰 연결</b>을 켜요. 보안 인증서가 준비되면 QR 코드가 나와요.</li><li>휴대폰 카메라로 QR을 찍으면 두레가 열려요. 처음 한 번만 두 화면의 숫자가 같은지 확인해요.</li><li>브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</li><li>알림을 허용하면 내 확인이 필요할 때 휴대폰으로 알려요.</li></ol>
+<p data-i18n="t122">두레는 내 Tailscale 네트워크 안의 기기에서만 열려요. 컴퓨터가 꺼져 있거나 잠자기 상태면 쓸 수 없어요. 연결은 설정에서 언제든 끊을 수 있어요.</p>
+<h3 data-i18n="t117" id="g-ide">9. VS Code로 열기</h3>
+<ol class="steps-list" data-i18n="t123"><li>대화나 프로젝트 오른쪽 위 <b>⋯</b> 메뉴에서 <b>VS Code로 열기</b>를 눌러요. 작업 중인 폴더가 VS Code에서 열려요.</li><li>바뀐 파일 목록의 파일 이름을 누르면 그 파일이 바로 열려요.</li><li>소스 코드에 든 VS Code 확장 "두레"를 설치하면 VS Code 옆 패널에서 대화를 보고 부탁할 수 있어요.</li></ol>
+<h3 data-i18n="t118" id="g-lang">10. 언어 바꾸기</h3>
+<p data-i18n="t124">설정 → 화면 → <b>언어</b>에서 한국어 · English · 日本語 · 简体中文 중에 골라요. 처음에는 컴퓨터 언어를 따라요.</p>
+</div>
+</div>
+</section>
+<section class="download" id="download">
+<div class="container">
+<h2 class="big-heading big-heading--left" data-i18n="t84">설치 <em>v0.1.1</em></h2>
+<div class="files">
+<a class="file file--main" data-open-tab="npm" href="#g-install"><b>npm</b><span>npm install -g dure-agents</span><em data-i18n="t89">Node.js 24 이상</em></a>
+<a class="file" href="https://github.com/AlBe-lang/dure" rel="noopener" target="_blank"><b data-i18n="t90">소스 코드</b><span>github.com/AlBe-lang/dure</span><em>GitHub · MIT</em></a>
+</div>
+<p class="download__note" data-i18n="t91">macOS와 Windows에서 써요. Linux는 실험적이에요 (키 저장에 secret-tool이 필요해요).</p>
+<div class="faq">
+<details><summary data-i18n="t92">두레는 돈이 드나요?</summary><p data-i18n="t93">두레는 무료예요(MIT 라이선스). 에이전트 사용 요금은 각 회사의 구독이나 API 요금 그대로예요.</p></details>
+<details><summary data-i18n="t94">내 코드가 인터넷으로 나가나요?</summary><p data-i18n="t95">두레 자체는 아무것도 보내지 않아요. 에이전트가 각 회사 서버와 주고받는 것은 터미널에서 쓸 때와 같아요. 메신저 알림을 켜면 "끝났다"는 사실만 나가요.</p></details>
+<details><summary data-i18n="t96">코딩을 몰라도 쓸 수 있나요?</summary><p data-i18n="t97">그러려고 만들었어요. 화면의 말은 모두 쉬운 말이고, 개발 용어는 괄호 안에만 있어요.</p></details>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- 마무리: 큰 배경 글자 + 모형을 끌어서 돌려 볼 수 있다 -->
+<footer class="final" id="final">
+<div aria-hidden="true" class="final__bg">두레</div>
+<div aria-hidden="true" class="final__light"></div>
+<p aria-hidden="true" class="final__drag" data-i18n="t98">끌어서 돌려 보세요</p>
+<div class="container final__in">
+<div class="final__box">
+<h2 class="big-heading big-heading--left" data-i18n="t99">같이 일할 <em>준비 됐나요?</em></h2>
+<p class="final__text" data-i18n="t100">설치 한 번, 실행 한 번. 오늘 맡길 일 하나를 골라 보세요.</p>
+<a class="pill pill--big" data-i18n="t101" href="#g-install">설치하기<small>v0.1.1 · 무료 · macOS · Windows</small></a>
+</div>
+</div>
+</footer>
+<!-- 바닥: 만든 사람(GitHub AlBe-lang) · 저작권 · 라이선스 -->
+<footer class="site-foot">
+<div class="container site-foot__in">
+<div class="site-foot__brand">
+<a class="header__logo" href="#top"><img alt="" height="28" src="images/logo.png" width="28"/>두레</a>
+<p data-i18n="t160">여러 AI 에이전트를 한 화면에서, 같이.</p>
+<a class="site-foot__maker" href="https://github.com/AlBe-lang" rel="noopener" target="_blank"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span data-i18n="t161">만든 사람</span> <b>@AlBe-lang</b></a>
+</div>
+<nav class="site-foot__col" aria-label="두레">
+<p data-i18n="t162">두레</p>
+<a data-i18n="t0" href="#flip">두레란?</a><a data-i18n="t1" href="#steps">기능</a><a data-i18n="t2" href="#numbers">설치</a><a data-i18n="t3" href="#guide">사용 가이드</a>
+</nav>
+<nav class="site-foot__col" aria-label="자료">
+<p data-i18n="t163">자료</p>
+<a href="https://github.com/AlBe-lang/dure" rel="noopener" target="_blank">GitHub</a><a data-i18n="t4" href="#download">시작하기</a><a data-i18n="t164" href="https://github.com/AlBe-lang/dure/blob/main/LICENSE" rel="noopener" target="_blank">MIT 라이선스</a><a data-i18n="t165" href="https://github.com/AlBe-lang/dure/blob/main/SECURITY.md" rel="noopener" target="_blank">보안 문제 알리기</a>
+</nav>
+</div>
+<div class="container site-foot__bottom">
+<p data-i18n="t166">© 2026 AlBe-lang. 두레는 MIT 라이선스로 누구나 자유롭게 쓰고 고칠 수 있어요.</p>
+<p data-i18n="t167">Claude · Codex · Gemini는 각 회사의 상표예요. 두레는 각 회사의 공식 CLI를 실행할 뿐, 그 회사들과 관계가 없어요.</p>
+</div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<script src="v2.js" type="module"></script>
+</body>
+</html>

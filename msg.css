@@ -1,0 +1,103 @@
+/* 메신저 알림 모형 */
+.mx { font-family: Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif; word-break: keep-all; text-align: left; }
+.mx * { box-sizing: border-box; }
+:where(.mx) :where(p, h4, ul) { margin: 0; padding: 0; }
+.mx-ava { flex: none; width: 36px; height: 36px; border-radius: 8px; background: #fff url(images/logo.png) center / 78% no-repeat; }
+
+/* ---------- Slack ---------- */
+.mx-slack { display: grid; grid-template-columns: 56px 190px 1fr; height: 100%; min-height: 360px; border-radius: 14px; overflow: hidden; background: #fff; color: #1d1c1d; font-size: 14px; }
+.mx-slack__teams { background: #3e313c; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 14px; }
+.mx-slack__teams i { width: 34px; height: 34px; border-radius: 8px; background: rgba(255,255,255,.12); }
+.mx-slack__teams i.on { background: #fff url(images/logo.png) center / 74% no-repeat; box-shadow: 0 0 0 2px #3e313c, 0 0 0 4px rgba(255,255,255,.7); }
+.mx-slack__side { background: #4d394b; color: #fff; padding: 14px 0; }
+.mx-slack__team { padding: 0 16px 12px; font-weight: 900; font-size: 15px; }
+.mx-slack__team small { display: block; font-weight: 400; font-size: 12px; opacity: .7; }
+.mx-slack__team small::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #38978d; margin-right: 5px; }
+.mx-slack__h { padding: 10px 16px 4px; font-size: 12px; opacity: .6; text-transform: uppercase; }
+.mx-slack__ch { padding: 3px 16px; opacity: .75; }
+.mx-slack__ch::before { content: "# "; opacity: .6; }
+.mx-slack__ch.on { background: #1164a3; opacity: 1; margin-right: 10px; border-radius: 0 6px 6px 0; }
+.mx-slack__main { display: flex; flex-direction: column; min-width: 0; }
+.mx-slack__top { padding: 12px 18px; border-bottom: 1px solid #e8e8e8; font-weight: 900; font-size: 15px; }
+.mx-slack__top::before { content: "# "; color: #888; }
+.mx-slack__msgs { padding: 14px 18px; display: grid; gap: 16px; align-content: start; }
+.mx-slack__msg { display: flex; gap: 10px; }
+.mx-slack__who { font-weight: 900; }
+.mx-slack__who em { font-style: normal; font-weight: 700; font-size: 10px; color: #616061; background: #e8e8e8; border-radius: 3px; padding: 1px 4px; margin: 0 6px; }
+.mx-slack__who time { font-weight: 400; font-size: 12px; color: #616061; }
+.mx-blk { margin-top: 4px; display: grid; gap: 6px; }
+.mx-blk__head { font-weight: 900; font-size: 16px; }
+.mx-blk__div { height: 1px; background: #e8e8e8; margin: 2px 0; }
+.mx-blk__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.mx-blk__fields b { display: block; font-size: 13px; font-weight: 900; margin-bottom: 3px; }
+.mx-blk__fields code { display: inline-block; font-family: Menlo, Monaco, monospace; font-size: 12px; color: #e01e5a; background: #f6f6f6; border: 1px solid #e1e1e1; border-radius: 3px; padding: 1px 5px; }
+.mx-blk__ctx { font-size: 12px; color: #616061; }
+.mx-blk__btns { display: flex; gap: 8px; }
+.mx-blk__btns span { border: 1px solid #bbb; border-radius: 4px; padding: 3px 12px; font-weight: 700; font-size: 13px; }
+.mx-blk__btns span.pri { background: #007a5a; border-color: #007a5a; color: #fff; }
+
+/* ---------- Discord ---------- */
+.mx-discord { display: grid; grid-template-columns: 64px 190px 1fr; height: 100%; min-height: 360px; border-radius: 14px; overflow: hidden; background: #36393e; color: #dcddde; font-size: 14px; }
+.mx-discord__servers { background: #1e2124; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 14px; }
+.mx-discord__servers i { position: relative; width: 44px; height: 44px; border-radius: 50%; background: #2e3136; }
+.mx-discord__servers i.on { border-radius: 14px; background: #7289da url(images/logo.png) center / 70% no-repeat; }
+.mx-discord__servers i.on::before { content: ""; position: absolute; left: -12px; top: 6px; width: 5px; height: 32px; border-radius: 4px; background: #fff; }
+.mx-discord__side { background: #2e3136; display: flex; flex-direction: column; }
+.mx-discord__server { padding: 16px; font-weight: 700; color: #fff; box-shadow: 0 1px 0 #26282c; }
+.mx-discord__h { padding: 16px 16px 6px; font-size: 12px; text-transform: uppercase; color: rgba(255,255,255,.3); letter-spacing: .04em; }
+.mx-discord__ch { position: relative; padding: 6px 16px; color: rgba(255,255,255,.35); }
+.mx-discord__ch::before { content: "# "; color: #8a8e94; }
+.mx-discord__ch.on { color: #fff; background: linear-gradient(to right, #282b30 85%, #2e3136); }
+.mx-discord__ch.on::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; background: #7289da; }
+.mx-discord__main { display: flex; flex-direction: column; min-width: 0; }
+.mx-discord__top { padding: 14px 18px; border-bottom: 1px solid #2f3136; font-weight: 700; color: #fff; font-size: 16px; }
+.mx-discord__top::before { content: "# "; color: #8a8e94; font-weight: 300; }
+.mx-discord__msgs { padding: 16px 18px; display: grid; gap: 18px; align-content: start; }
+.mx-discord__msg { display: flex; gap: 12px; }
+.mx-discord__msg .mx-ava { width: 40px; height: 40px; border-radius: 50%; }
+.mx-discord__who { color: #fff; font-weight: 700; }
+.mx-discord__who em { font-style: normal; font-size: 10px; background: #5865f2; color: #fff; border-radius: 3px; padding: 1px 4px; margin: 0 6px; vertical-align: 1px; }
+.mx-discord__who time { font-weight: 400; font-size: 12px; color: #72767d; }
+.mx-embed { margin-top: 6px; max-width: 460px; background: #2f3136; border-left: 4px solid var(--c, #e0874a); border-radius: 4px; padding: 10px 14px 12px; display: grid; gap: 6px; }
+.mx-embed__title { color: #fff; font-weight: 700; }
+.mx-embed__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.mx-embed__fields b { display: block; color: #fff; font-size: 13px; }
+.mx-embed__foot { font-size: 12px; color: #b9bbbe; display: flex; align-items: center; gap: 6px; }
+.mx-embed__foot::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #fff url(images/logo.png) center / 80% no-repeat; }
+.mx-embed__link { color: #00aff4; }
+
+/* ---------- Telegram ---------- */
+.mx-tg { display: flex; flex-direction: column; height: 100%; min-height: 360px; border-radius: 14px; overflow: hidden; background: #a6c38f linear-gradient(160deg, #c8dbb0, #8fb7a5); font-size: 14px; color: #222; }
+.mx-tg__top { display: flex; align-items: center; gap: 10px; background: #fff; padding: 10px 14px; }
+.mx-tg__top .mx-ava { border-radius: 50%; }
+.mx-tg__top b { display: block; color: #444; }
+.mx-tg__top small { color: #419fd9; font-size: 12px; }
+.mx-tg__msgs { padding: 16px; display: grid; gap: 12px; align-content: start; }
+.mx-tg__msg { justify-self: start; max-width: 88%; background: #fff; border-radius: 4px 12px 12px 12px; padding: 10px 14px 18px; position: relative; line-height: 1.5; }
+.mx-tg__msg time { position: absolute; right: 10px; bottom: 3px; font-size: 11px; color: #aaa; }
+.mx-tg__kb { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; max-width: 88%; }
+.mx-tg__kb span { background: rgba(0,0,0,.18); color: #fff; text-align: center; border-radius: 8px; padding: 7px; font-weight: 600; font-size: 13px; }
+.mx-tg__kb span.wide { grid-column: 1 / -1; }
+
+/* ---------- KakaoTalk (나와의 채팅) ---------- */
+.mx-kakao { display: flex; flex-direction: column; height: 100%; min-height: 360px; border-radius: 14px; overflow: hidden; background: #a8c0d6; font-size: 14px; color: #222; }
+.mx-kakao__top { padding: 12px 16px; font-weight: 700; background: rgba(255,255,255,.25); }
+.mx-kakao__msgs { padding: 18px 16px; display: grid; gap: 14px; align-content: start; }
+.mx-kakao__msg { justify-self: end; display: flex; align-items: flex-end; gap: 6px; max-width: 92%; }
+.mx-kakao__msg time { font-size: 11px; color: #556; white-space: nowrap; }
+.mx-kakao__card { width: 250px; background: #fff; border-radius: 10px; overflow: hidden; }
+.mx-kakao__card .t { background: #f9eb54; padding: 10px 12px; font-weight: 700; }
+.mx-kakao__card .b { padding: 10px 12px; line-height: 1.5; font-size: 13px; }
+.mx-kakao__card .items { list-style: none; margin: 0 12px; padding: 6px 0 8px; border-top: 1px solid #eee; font-size: 13px; }
+.mx-kakao__card .items li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.mx-kakao__card .items span { color: #888; }
+.mx-kakao__card .items b { color: #222; }
+.mx-kakao__card .btn { border-top: 1px solid #eee; text-align: center; padding: 9px; font-weight: 600; font-size: 13px; }
+
+/* 좁은 곳: 메신저 옆줄은 숨기고 대화만 */
+@media (max-width: 640px) {
+  .mx-slack, .mx-discord { grid-template-columns: 1fr; }
+  .mx-slack__teams, .mx-slack__side, .mx-discord__servers, .mx-discord__side { display: none; }
+  .mx-blk__fields, .mx-embed__fields { grid-template-columns: 1fr; }
+  .mx-kakao__card { width: 220px; }
+}
