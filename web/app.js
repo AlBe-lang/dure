@@ -233,6 +233,8 @@
 
   /* ---------- 블록 그리기 (모델은 짧은 명세, 그림은 화면이) ---------- */
   const STEP = { done: "끝남", doing: "하는 중", todo: "남음" };
+  // 표 상태 칸: 에이전트는 사용자 언어로 쓰므로 여러 언어의 "좋음"을 초록으로
+  const GOOD = /^(좋아요|좋음|good|ok|pass|passed|良い|良好|問題なし|好|通过)$/i;
   function renderBlock(b) {
     const vis = S.visual;
     const anim = vis === "motion" && !S.reduceMotion ? " animate" : "";
@@ -258,7 +260,7 @@
       }
       case "table":
         return `<div class="b-table"><table><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) =>
-          `<tr>${r.map((c, i) => i === 1 ? `<td><span class="tag ${c === "좋아요" ? "ok" : "fix"}">${esc(c)}</span></td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+          `<tr>${r.map((c, i) => i === 1 ? `<td><span class="tag ${GOOD.test(String(c).trim()) ? "ok" : "fix"}">${esc(c)}</span></td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
       case "files":
         return `<p class="b-cap">${t("바뀐 파일 {n}개", { n: b.items.length })}</p><div class="b-files"><ul>${b.items.map((f) =>
           `<li>${ICON.file}${editor() ? `<button type="button" class="fn fn-open" data-act="open-file" data-file="${esc(f.name)}" title="${openWith()}">${esc(f.name)}</button>` : `<span class="fn">${esc(f.name)}</span>`}<span>${esc(f.change)}</span></li>`).join("")}</ul>${b.preview ? `<button type="button" class="btn small" data-act="preview" data-file="${esc(b.items[0].name)}">${t("결과 미리보기")}</button>` : ""}</div>`;

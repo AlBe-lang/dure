@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="A tour of Dure: install and start with one command, ask two agents in a project at once, deny a risky action, and follow the Discord connection guide" width="100%">
+  <img src="docs/images/demo.en.gif" alt="A tour of Dure: install and start with one command, ask two agents in a project at once, deny a risky action, and follow the Discord connection guide" width="100%">
 </p>
 
 > The screenshots show the Korean interface. The app can also be switched to English, Japanese, or Chinese in Settings.
