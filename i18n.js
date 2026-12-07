@@ -39,7 +39,7 @@ export const T = {
     t23: "Before editing files or running commands, Dure asks in three levels: risky · careful · normal. Deleting, leaving the folder, installing and git push can never be \"always allowed\".",
     t24: "We'll tell you<br/>when it's done<span class=\"card__script\">even by chat</span>",
     t25: "No need to keep watching.",
-    t26: "When work finishes or needs you, you get a desktop notification, and optionally Telegram · Discord · Slack · KakaoTalk. Only the fact that it's done is sent, never the conversation.",
+    t26: "When work finishes or needs you, you get a desktop notification, and optionally Telegram · Discord · Slack · KakaoTalk. Only the fact that it's done is sent, never the conversation. With Telegram or a Discord bot, reply to an alert to keep the work going.",
     t27: "Install in <em>three steps</em>",
     t28: "Install", t29: "Run <code>npm install -g dure-agents</code> in the terminal. Requires Node.js 24 or later.",
     t30: "Open",
@@ -66,7 +66,7 @@ export const T = {
     t64: "Careful", t65: "Undoable things, like editing files or installing packages", t66: "Allow · Deny · Always allow",
     t67: "Risky", t68: "Hard-to-undo things, like deleting, leaving the folder or git push", t69: "Allow anyway · Deny",
     t71: "Start a <b>New project</b>, or hold ⌘ and click chats one by one to group them. In <b>Maker, Reviewer</b> only one agent edits and the rest review; in <b>Together</b> everyone edits but takes turns in the same folder.",
-    t73: "In Settings → Notifications, choose a messenger and paste its token. Tokens are stored only in your OS's secure storage (macOS Keychain, Windows DPAPI).",
+    t73: "In Settings → Notifications, choose a messenger and paste its token. Tokens are stored only in your OS's secure storage (macOS Keychain, Windows DPAPI). To reply from the messenger, use Connect step by step for Telegram or a Discord bot.",
     t75: "Agent", t76: "Sign-in",
     t77: "Subscription or API key", t78: "Google account",
     t79: "Experimental. See each CLI (Gemini CLI: API key only)",
@@ -105,7 +105,7 @@ export const T = {
     t23: "ファイルの変更やコマンドの実行の前に、危険 · 注意 · 通常の3段階で確認します。削除、フォルダ外へのアクセス、インストール、git push は「常に許可」できません。",
     t24: "終わったら<br/>お知らせ<span class=\"card__script\">メッセンジャーでも</span>",
     t25: "ずっと見張っていなくても大丈夫。",
-    t26: "作業が終わったり確認が必要になったら、パソコンの通知で、希望すれば Telegram · Discord · Slack · KakaoTalk でお知らせします。会話の内容は送らず、「終わった」ことだけを送ります。",
+    t26: "作業が終わったり確認が必要になったら、パソコンの通知で、希望すれば Telegram · Discord · Slack · KakaoTalk でお知らせします。会話の内容は送らず、「終わった」ことだけを送ります。 Telegram か Discord ボットなら、通知に返信して作業を続けられます。",
     t27: "インストールは<em>3ステップ</em>",
     t28: "インストール", t29: "ターミナルで <code>npm install -g dure-agents</code> を実行します。Node.js 24 以上が必要です。",
     t30: "開く",
@@ -132,7 +132,7 @@ export const T = {
     t64: "注意", t65: "ファイルの変更やパッケージのインストールなど元に戻せる操作", t66: "許可 · 拒否 · 常に許可",
     t67: "危険", t68: "削除、フォルダ外へのアクセス、git push など元に戻しにくい操作", t69: "それでも許可 · 拒否",
     t71: "<b>新しいプロジェクト</b>から始めるか、⌘ を押しながら会話を順にクリックするとまとまります。<b>Maker, Reviewer</b> はひとりだけが変更し残りはレビュー、<b>Together</b> は全員が変更でき、同じフォルダでは順番を待ちます。",
-    t73: "設定 → 通知でメッセンジャーを選び、トークンを入れます。トークンは OS の安全な保存先（macOS キーチェーン、Windows DPAPI）にだけ保存されます。",
+    t73: "設定 → 通知でメッセンジャーを選び、トークンを入れます。トークンは OS の安全な保存先（macOS キーチェーン、Windows DPAPI）にだけ保存されます。 メッセンジャーから返信するには、Telegram か Discord ボットで「手順に沿って接続」を使います。",
     t75: "エージェント", t76: "ログイン",
     t77: "サブスクリプションまたは API キー", t78: "Google アカウント",
     t79: "実験的。各 CLI の案内（Gemini CLI は API キーのみ）",
@@ -171,7 +171,7 @@ export const T = {
     t23: "在修改文件或执行命令之前，按危险 · 注意 · 普通三个级别询问你。删除、访问文件夹外部、安装、git push 都不能设为“始终允许”。",
     t24: "完成后<br/>通知你<span class=\"card__script\">也能发消息</span>",
     t25: "不必一直盯着看。",
-    t26: "工作完成或需要你确认时，会用电脑通知提醒你，也可以选择通过 Telegram · Discord · Slack · KakaoTalk 通知。只发送“已完成”这件事，不发送对话内容。",
+    t26: "工作完成或需要你确认时，会用电脑通知提醒你，也可以选择通过 Telegram · Discord · Slack · KakaoTalk 通知。只发送“已完成”这件事，不发送对话内容。 使用 Telegram 或 Discord 机器人时，回复通知即可继续工作。",
     t27: "安装只需<em>三步</em>",
     t28: "安装", t29: "在终端运行 <code>npm install -g dure-agents</code>。需要 Node.js 24 或更高版本。",
     t30: "打开",
@@ -198,7 +198,7 @@ export const T = {
     t64: "注意", t65: "修改文件、安装组件等可以撤销的操作", t66: "允许 · 拒绝 · 始终允许",
     t67: "危险", t68: "删除、访问文件夹外部、git push 等难以撤销的操作", t69: "仍然允许 · 拒绝",
     t71: "从<b>新项目</b>开始，或按住 ⌘ 依次点击对话即可归组。<b>Maker, Reviewer</b> 模式只有一个智能体修改、其余负责审查；<b>Together</b> 模式大家都能修改，但在同一文件夹里要轮流进行。",
-    t73: "在 设置 → 通知 中选择消息应用并填入令牌。令牌只保存在操作系统的安全存储中（macOS 钥匙串、Windows DPAPI）。",
+    t73: "在 设置 → 通知 中选择消息应用并填入令牌。令牌只保存在操作系统的安全存储中（macOS 钥匙串、Windows DPAPI）。 若要在消息应用中回复，请为 Telegram 或 Discord 机器人使用“按步骤连接”。",
     t75: "智能体", t76: "登录方式",
     t77: "订阅或 API 密钥", t78: "Google 账号",
     t79: "实验性。参见各 CLI 说明（Gemini CLI 仅支持 API 密钥）",
@@ -224,7 +224,7 @@ export const T = {
 // 메신저 알림 강조 · 휴대폰 · VS Code · 터미널 한 마디 · 가이드 8~10
 Object.assign(T.en, {
   t25: "Every time it's done, every time it needs your OK.",
-  t26: "Whenever work finishes or a permission needs your OK, you get a desktop notification plus Telegram · Discord · Slack · KakaoTalk. No need to keep watching, and the conversation itself is never sent.",
+  t26: "Whenever work finishes or a permission needs your OK, you get a desktop notification plus Telegram · Discord · Slack · KakaoTalk. No need to keep watching, and the conversation itself is never sent. With Telegram or a Discord bot, reply to an alert to keep the work going.",
   t31: "Just type <code>두레</code> (or <code>dure</code>) in the terminal. The workspace opens in your browser and installed agents are found automatically.",
   t103: "Keep going<br/>on your phone<span class=\"card__script\">anywhere</span>",
   t104: "Coming soon",
@@ -251,7 +251,7 @@ Object.assign(T.en, {
 });
 Object.assign(T.ja, {
   t25: "終わるたびに、許可が必要なたびにお知らせ。",
-  t26: "作業が終わるたび、権限の許可が必要になるたびに、パソコンの通知と Telegram · Discord · Slack · KakaoTalk でお知らせします。ずっと見ていなくても大丈夫。会話の内容は送りません。",
+  t26: "作業が終わるたび、権限の許可が必要になるたびに、パソコンの通知と Telegram · Discord · Slack · KakaoTalk でお知らせします。ずっと見ていなくても大丈夫。会話の内容は送りません。 Telegram か Discord ボットなら、通知に返信して作業を続けられます。",
   t31: "ターミナルに <code>두레</code>（または <code>dure</code>）と打つだけで起動します。ブラウザに作業画面が表示され、インストール済みのエージェントは自動で見つけます。",
   t103: "スマホでも<br/>続きを<span class=\"card__script\">どこでも</span>",
   t104: "近日公開",
@@ -278,7 +278,7 @@ Object.assign(T.ja, {
 });
 Object.assign(T.zh, {
   t25: "每次完成、每次需要你允许，都会通知你。",
-  t26: "每当工作完成或需要你允许权限时，都会通过电脑通知以及 Telegram · Discord · Slack · KakaoTalk 提醒你。不用一直盯着，也不会发送对话内容。",
+  t26: "每当工作完成或需要你允许权限时，都会通过电脑通知以及 Telegram · Discord · Slack · KakaoTalk 提醒你。不用一直盯着，也不会发送对话内容。 使用 Telegram 或 Discord 机器人时，回复通知即可继续工作。",
   t31: "在终端输入 <code>두레</code>（或 <code>dure</code>）即可启动。浏览器里会出现工作界面，已安装的智能体会被自动找到。",
   t103: "在手机上<br/>继续<span class=\"card__script\">随时随地</span>",
   t104: "即将推出",
@@ -310,7 +310,7 @@ Object.assign(T.zh, { t132: "Dure 通知" });
 
 // 카드 4: Slack · Discord 모형 문구
 Object.assign(T.en, {
-  t26: "Whenever work finishes or a permission needs your OK, you get a desktop notification plus Slack · Discord · Telegram · KakaoTalk. No need to keep watching, and the conversation itself is never sent.",
+  t26: "Whenever work finishes or a permission needs your OK, you get a desktop notification plus Slack · Discord · Telegram · KakaoTalk. No need to keep watching, and the conversation itself is never sent. With Telegram or a Discord bot, reply to an alert to keep the work going.",
   t140: "My workspace", t141: "dure-alerts", t142: "APP", t143: "2:32 PM", t144: "🟠 Needs your OK",
   t145: "<b>Claude Code</b> in <b>bakery-website</b> is waiting for your permission.",
   t146: "<p><b>Level</b><code>Careful</code></p><p><b>Request</b><code>Install a package</code></p>", t147: "Open in Dure",
@@ -319,7 +319,7 @@ Object.assign(T.en, {
   t153: "<p><b>Time taken</b>4 min 12 s</p><p><b>Files changed</b>2</p>", t154: "Open in Dure ↗", t155: "Dure · the conversation is never sent",
 });
 Object.assign(T.ja, {
-  t26: "作業が終わるたび、権限の許可が必要になるたびに、パソコンの通知と Slack · Discord · Telegram · KakaoTalk でお知らせします。ずっと見ていなくても大丈夫。会話の内容は送りません。",
+  t26: "作業が終わるたび、権限の許可が必要になるたびに、パソコンの通知と Slack · Discord · Telegram · KakaoTalk でお知らせします。ずっと見ていなくても大丈夫。会話の内容は送りません。 Telegram か Discord ボットなら、通知に返信して作業を続けられます。",
   t140: "マイワークスペース", t141: "dure-通知", t142: "アプリ", t143: "午後 2:32", t144: "🟠 確認が必要です",
   t145: "<b>bakery-website</b> の <b>Claude Code</b> が許可を待っています。",
   t146: "<p><b>段階</b><code>注意</code></p><p><b>リクエスト</b><code>パッケージのインストール</code></p>", t147: "Dure で開く",
@@ -328,7 +328,7 @@ Object.assign(T.ja, {
   t153: "<p><b>かかった時間</b>4分12秒</p><p><b>変更ファイル</b>2件</p>", t154: "Dure で開く ↗", t155: "Dure · 会話の内容は送りません",
 });
 Object.assign(T.zh, {
-  t26: "每当工作完成或需要你允许权限时，都会通过电脑通知以及 Slack · Discord · Telegram · KakaoTalk 提醒你。不用一直盯着，也不会发送对话内容。",
+  t26: "每当工作完成或需要你允许权限时，都会通过电脑通知以及 Slack · Discord · Telegram · KakaoTalk 提醒你。不用一直盯着，也不会发送对话内容。 使用 Telegram 或 Discord 机器人时，回复通知即可继续工作。",
   t140: "我的工作区", t141: "dure-通知", t142: "应用", t143: "下午 2:32", t144: "🟠 需要你确认",
   t145: "<b>bakery-website</b> 中的 <b>Claude Code</b> 正在等待你的允许。",
   t146: "<p><b>级别</b><code>注意</code></p><p><b>请求</b><code>安装组件</code></p>", t147: "在 Dure 中打开",
