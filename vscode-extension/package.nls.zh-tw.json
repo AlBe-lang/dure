@@ -1,0 +1,8 @@
+{
+  "description": "在 VS Code 侧边面板中查看 Dure 对话、提出请求并允许权限。连接到在你自己电脑上运行的 Dure。",
+  "dure": "Dure",
+  "newChat": "新对话",
+  "openInBrowser": "在 Dure 中打开",
+  "start": "启动 Dure",
+  "connectFile": "Dure 连接文件的位置。留空则为 ~/.dure/connect.json"
+}

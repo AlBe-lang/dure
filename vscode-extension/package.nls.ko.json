@@ -1,0 +1,8 @@
+{
+  "description": "VS Code 옆 패널에서 두레 대화를 보고, 부탁하고, 권한을 허용해요. 내 컴퓨터에서 켠 두레에 연결해요.",
+  "dure": "두레",
+  "newChat": "새 대화",
+  "openInBrowser": "두레에서 열기",
+  "start": "두레 켜기",
+  "connectFile": "두레 접속 파일 위치. 비워 두면 ~/.dure/connect.json"
+}

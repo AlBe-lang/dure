@@ -1,0 +1,26 @@
+# 윈도우·맥에서 시험 돌리기. 비밀값은 쓰지 않는다.
+name: test
+on:
+  push:
+    branches: [main, dure-update]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      # 시험 하나가 멈추면 그 이름이 보이도록 시험마다 시간 제한
+      - run: node --test --test-timeout=60000 --test-reporter=spec "test/**/*.test.ts"

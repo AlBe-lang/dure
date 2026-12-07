@@ -1,0 +1,10 @@
+{
+  "name": "두레 Dure",
+  "short_name": "두레",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e7e6f3",
+  "theme_color": "#e7e6f3",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

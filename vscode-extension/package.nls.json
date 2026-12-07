@@ -1,0 +1,8 @@
+{
+  "description": "See your Dure chats, ask agents and allow permissions from a VS Code side panel. Connects to the Dure running on your own computer.",
+  "dure": "Dure",
+  "newChat": "New chat",
+  "openInBrowser": "Open in Dure",
+  "start": "Start Dure",
+  "connectFile": "Location of the Dure connection file. Leave empty for ~/.dure/connect.json"
+}

@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+.taste-skill/
+dist/
+*.tgz
+*.vsix
+test/fixtures/
+# 개발 자료는 이 컴퓨터에만 둔다 (README 그림만 공개)
+docs/*
+!docs/images/
+prototype/
+test/spikes/

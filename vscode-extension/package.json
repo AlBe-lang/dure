@@ -1,0 +1,43 @@
+{
+  "name": "dure",
+  "displayName": "두레 Dure",
+  "description": "%description%",
+  "version": "0.1.1",
+  "publisher": "albe-lang",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": { "type": "git", "url": "https://github.com/AlBe-lang/dure" },
+  "engines": { "vscode": "^1.95.0" },
+  "categories": ["AI", "Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "dure", "title": "%dure%", "icon": "media/activity.png" }]
+    },
+    "views": {
+      "dure": [{ "type": "webview", "id": "dure.panel", "name": "%dure%" }]
+    },
+    "commands": [
+      { "command": "dure.newChat", "title": "%newChat%", "category": "%dure%", "icon": "$(add)" },
+      { "command": "dure.openInBrowser", "title": "%openInBrowser%", "category": "%dure%", "icon": "$(link-external)" },
+      { "command": "dure.start", "title": "%start%", "category": "%dure%" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "dure.newChat", "when": "view == dure.panel && dure.connected", "group": "navigation@1" },
+        { "command": "dure.openInBrowser", "when": "view == dure.panel && dure.connected", "group": "navigation@2" }
+      ]
+    },
+    "configuration": {
+      "title": "%dure%",
+      "properties": {
+        "dure.connectFile": {
+          "type": "string",
+          "default": "",
+          "description": "%connectFile%"
+        }
+      }
+    }
+  }
+}

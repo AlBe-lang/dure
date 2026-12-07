@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두레</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e7e6f3">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tour.css">
+<!-- 글꼴은 바깥에서 받지 않는다 (이 컴퓨터의 글꼴만) -->
+</head>
+<body>
+<!-- 머리줄 / 왼쪽 줄(프로젝트·대화) / 작업판 / 오른쪽 소식판 -->
+<div class="app-container" id="app">
+  <header class="app-header">
+    <div class="app-header-left">
+      <!-- 로고: 두레의 ㄷ과 ㄹ이 맞물린 모양. 누르면 홈 (좁은 화면에서는 왼쪽 목록을 연다) -->
+      <button type="button" class="brand" id="brand" aria-label="두레 홈">
+        <span class="brand-mark" aria-hidden="true"><img src="logo.png" alt=""></span>
+        <span class="brand-name">두레</span><span class="brand-sub">Dure</span>
+      </button>
+      <label class="search-wrapper">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <input class="search-input" id="search" type="text" placeholder="프로젝트, 대화, 폴더 찾기" aria-label="프로젝트와 대화 찾기">
+        <kbd class="mod-k"><span class="mod">⌘</span>K</kbd>
+      </label>
+    </div>
+    <div class="app-header-right">
+      <span class="phone-chip" title="휴대폰에서는 보기, 권한 허용·거부, 부탁만 할 수 있어요">내 맥에 연결됨</span>
+      <button class="add-btn" id="open-new" title="새 대화">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="add-label">새 대화</span>
+      </button>
+      <button class="notification-btn" id="bell" title="에이전트 소식 (누르면 고정)" aria-label="에이전트 소식 고정" aria-pressed="false" aria-controls="messages">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="bell-count num" id="bell-count" hidden></span>
+      </button>
+      <button class="notification-btn" id="open-settings" title="설정" aria-label="설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+    </div>
+    <button class="messages-btn" id="messages-btn" aria-label="에이전트 소식 열기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    </button>
+  </header>
+
+  <div class="app-content">
+    <!-- 평소엔 아이콘만, 커서를 올리거나 키보드로 들어가면 펼쳐져 이름이 보인다 -->
+    <nav class="app-sidebar" id="side" aria-label="프로젝트와 대화 목록">
+      <div class="side-panel" id="side-panel"></div>
+    </nav>
+
+    <main class="projects-section" id="main">
+      <!-- 홈: 프로젝트별 목록 -->
+      <section class="home-view" id="home-view">
+        <div class="push-bar" id="push-bar" hidden><span>확인이 필요할 때 잠금 화면에 알려 드릴까요?</span><button type="button" class="btn small primary">알림 켜기</button></div>
+        <div class="projects-section-header home-head">
+          <div class="title-stack">
+            <h1>홈</h1>
+            <p class="home-sum" id="status-line"></p>
+          </div>
+          <p class="time" id="today"></p>
+        </div>
+        <div class="project-boxes" id="boxes"></div>
+      </section>
+
+      <!-- 프로젝트 또는 대화 하나 -->
+      <section class="work-view" id="work-view" hidden>
+        <div class="projects-section-header work-head">
+          <div class="work-title">
+            <button class="view-btn" data-act="home" title="홈으로" aria-label="홈으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <span id="work-mark"></span>
+            <div class="title-stack">
+              <div class="wt-row">
+                <h1 id="work-title"></h1>
+                <button type="button" class="icon-btn" data-act="rename" title="이름 바꾸기" aria-label="이름 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+              </div>
+              <span class="work-path" id="work-path"></span>
+            </div>
+          </div>
+          <div class="work-tools">
+            <button class="btn" id="toggle-preview" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>미리보기</button>
+          </div>
+        </div>
+        <div class="view-bar" id="view-bar"></div>
+        <div class="work">
+          <div class="panes" id="panes"></div>
+          <aside class="preview" id="preview" aria-label="미리보기" hidden>
+            <div class="preview-head">
+              <strong id="preview-title">미리보기</strong>
+              <button class="icon-btn" id="preview-close" aria-label="미리보기 닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+            </div>
+            <iframe id="preview-frame" title="결과물 미리보기" sandbox=""></iframe>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- 오른쪽: 에이전트 소식 (권한 요청이 맨 위) -->
+    <aside class="messages-section" id="messages" aria-label="에이전트 소식">
+      <button class="messages-close" id="messages-close" aria-label="에이전트 소식 닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+      </button>
+      <div class="projects-section-header"><h2>에이전트 소식</h2></div>
+      <div class="messages" id="messages-list"></div>
+    </aside>
+  </div>
+</div>
+<!-- 고른 대화 -->
+<div class="sel-bar" id="sel-bar" role="region" aria-label="고른 대화" hidden>
+  <span id="sel-count"></span>
+  <button type="button" class="btn primary" id="sel-group">프로젝트로 묶기</button>
+  <button type="button" class="btn ghost" id="sel-clear">취소 <kbd>Esc</kbd></button>
+</div>
+
+<!-- 새 대화 -->
+<dialog id="dlg-new" class="dlg">
+  <form method="dialog" id="new-form">
+    <div class="dlg-head"><h2>새 대화</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <label class="field">제목
+      <input type="text" id="new-title" maxlength="60" autocomplete="off">
+    </label>
+    <fieldset>
+      <legend>에이전트</legend>
+      <div class="agl" id="pick-agent"></div>
+    </fieldset>
+    <fieldset>
+      <legend>폴더</legend>
+      <div class="folder-pick">
+        <button type="button" class="btn" id="pick-folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg><span>내 컴퓨터</span></button>
+        <code id="picked-folder" class="picked empty"></code>
+      </div>
+    </fieldset>
+    <label class="field" id="with-set">프로젝트
+      <select id="join-group" aria-label="넣을 프로젝트"></select>
+    </label>
+    <p class="form-error" id="new-error" role="alert" hidden></p>
+    <div class="dlg-foot">
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn primary" value="ok" id="new-ok">대화 시작</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 새 프로젝트: 여러 대화를 한꺼번에 -->
+<dialog id="dlg-project" class="dlg">
+  <form method="dialog" id="proj-form">
+    <div class="dlg-head"><h2>새 프로젝트</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <label class="field">이름
+      <input type="text" id="proj-name" maxlength="60" autocomplete="off">
+    </label>
+    <fieldset>
+      <legend>색</legend>
+      <div class="swatches" id="proj-colors" role="group" aria-label="프로젝트 색"></div>
+    </fieldset>
+    <fieldset>
+      <legend>폴더</legend>
+      <div class="folder-pick">
+        <button type="button" class="btn" id="proj-pick-folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg><span>내 컴퓨터</span></button>
+        <code id="proj-picked" class="picked empty"></code>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>같이 일할 에이전트</legend>
+      <div class="agl" id="proj-agents"></div>
+    </fieldset>
+    <fieldset>
+      <legend>일하는 방식</legend>
+      <div class="seg" id="proj-way" role="group" aria-label="일하는 방식">
+        <button type="button" data-way="split" aria-pressed="true">Maker, Reviewer</button>
+        <button type="button" data-way="together" aria-pressed="false">Together</button>
+      </div>
+    </fieldset>
+    <p class="form-error" id="proj-error" role="alert" hidden></p>
+    <div class="dlg-foot">
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn primary" value="ok" id="proj-ok">프로젝트 시작</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 설정: 탭 4개, 한 번에 한 가지만 -->
+<dialog id="dlg-settings" class="dlg wide">
+  <form method="dialog">
+    <div class="set-top">
+      <h2>설정</h2>
+      <div class="set-tabs" role="tablist" aria-label="설정 종류">
+        <button type="button" role="tab" data-tab="screen" aria-selected="true">화면</button>
+        <button type="button" role="tab" data-tab="agents" aria-selected="false">에이전트</button>
+        <button type="button" role="tab" data-tab="talk" aria-selected="false">지시와 설명</button>
+        <button type="button" role="tab" data-tab="notify" aria-selected="false">알림</button>
+        <button type="button" role="tab" data-tab="phone" aria-selected="false">휴대폰</button>
+      </div>
+    </div>
+
+    <section class="set-pane" data-pane="screen" role="tabpanel">
+      <label>언어 <select data-set="lang"><option value="">컴퓨터 설정 따르기</option><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option></select></label>
+      <label hidden>편집기 <select data-set="editor"></select></label>
+      <label>테마
+        <select data-set="theme">
+          <option value="system">컴퓨터 설정 따르기</option>
+          <option value="light">밝게</option>
+          <option value="dark">어둡게</option>
+        </select>
+      </label>
+      <label>글자 크기 <output data-out="size"></output>
+        <input type="range" min="13" max="18" step="1" data-set="size">
+      </label>
+      <details class="more">
+        <summary>글꼴·색 더 바꾸기</summary>
+        <div class="more-body">
+          <label>글꼴
+            <select data-set="font">
+              <option value="system">이 컴퓨터 기본 글꼴 (기본)</option>
+              <option value="pretendard">프리텐다드 (설치돼 있을 때)</option>
+              <option value="noto">본고딕 (설치돼 있을 때)</option>
+              <option value="myeongjo">명조</option>
+            </select>
+          </label>
+          <label>줄 간격 <output data-out="leading"></output>
+            <input type="range" min="1.4" max="2" step="0.1" data-set="leading">
+          </label>
+          <label>화면 밀도
+            <select data-set="density">
+              <option value="cozy">여유 있게</option>
+              <option value="compact">촘촘하게</option>
+            </select>
+          </label>
+          <label class="color-row">버튼 색 <input type="color" data-set="cAccent"></label>
+          <label class="check"><input type="checkbox" data-set="reduceMotion"> 움직임 줄이기</label>
+          <div class="share-row">
+            <button type="button" class="btn small" id="export-theme">설정 파일로 저장</button>
+            <label class="btn small file-btn">불러오기<input type="file" accept=".json,application/json" id="import-theme"></label>
+            <button type="button" class="btn small link" id="reset-theme">처음 설정으로</button>
+          </div>
+        </div>
+      </details>
+      <button type="button" class="btn small" id="tour-again">사용 안내 다시 보기</button>
+    </section>
+
+    <section class="set-pane" data-pane="agents" role="tabpanel" id="agents-sec" hidden>
+      <ul class="agent-list" id="agent-list"></ul>
+      <p class="hint" id="agent-others"></p>
+      <details class="more">
+        <summary>이 폴더에서 항상 허용한 일 <span class="num" id="allow-count"></span></summary>
+        <div class="more-body">
+          <p class="hint">지우면 다음부터 다시 물어봐요.</p>
+          <ul class="allow-list" id="allow-list"></ul>
+        </div>
+      </details>
+      <details class="more add-agent">
+        <summary>에이전트 직접 추가</summary>
+        <div class="more-body add-agent-body">
+          <label>이름 <input type="text" id="aa-name" placeholder="예: Qwen Code"></label>
+          <label>실행 명령 <input type="text" id="aa-cmd" placeholder="예: qwen"></label>
+          <label>연결 방식
+            <select id="aa-link">
+              <option value="ACP">ACP (지원하면 가장 보기 좋아요)</option>
+              <option value="터미널 화면">Terminal (어떤 CLI든 가능)</option>
+            </select>
+          </label>
+          <button type="button" class="btn small" id="aa-add">추가</button>
+        </div>
+      </details>
+      <button type="button" class="btn small link" id="agents-refresh">설치된 에이전트 다시 찾기</button>
+    </section>
+
+    <section class="set-pane" data-pane="talk" role="tabpanel" hidden>
+      <label>모든 에이전트에게 하는 말
+        <textarea id="rules-text" rows="6" data-set="rules"></textarea>
+      </label>
+      <p class="hint">새로 여는 대화부터 따라요.</p>
+      <label>설명 방식
+        <select data-set="visual">
+          <option value="text">글만</option>
+          <option value="diagram">도표도 함께 (권장)</option>
+          <option value="motion">도표에 움직임까지</option>
+        </select>
+      </label>
+      <p class="hint" id="token-hint"></p>
+    </section>
+
+    <section class="set-pane" data-pane="notify" role="tabpanel" hidden>
+      <label class="check"><input type="checkbox" data-set="notifyDone"> 일을 끝냈을 때 알리기</label>
+      <label class="check"><input type="checkbox" data-set="notifyWait"> 내 확인이 필요할 때 알리기</label>
+      <label class="check"><input type="checkbox" data-set="notifySound"> 소리도 내기</label>
+      <label>언제
+        <select data-set="notifyWhen">
+          <option value="away">그 대화를 보고 있지 않을 때만</option>
+          <option value="always">항상</option>
+        </select>
+      </label>
+      <button type="button" class="btn small" id="ask-notify">다른 프로그램을 쓸 때도 알리기</button>
+      <p class="hint" id="notify-perm"></p>
+      <p class="sub-h">메신저로도 받기</p>
+      <ul class="channel-list" id="channel-list"></ul>
+      <p class="hint">브라우저를 닫아도 서버가 보내요. 대화 이름 · 폴더 이름 · 에이전트 같은 사실만 보내고, 대화 내용은 보내지 않아요. 휴대폰 연결을 켜 두면 "두레에서 열기" 단추가 붙어요.</p>
+      <label class="check"><input type="checkbox" data-set="notifySummary"> 에이전트 말 한 줄도 같이 보내기</label>
+      <p class="hint">켜면 에이전트가 마지막에 한 말의 첫 줄(80자)이 메신저에 남아요. 대화 내용이라 기본은 꺼져 있어요.</p>
+    </section>
+
+    <section class="set-pane" data-pane="phone" role="tabpanel" id="phone-sec" hidden></section>
+
+    <div class="dlg-foot">
+      <button class="btn primary" value="close">닫기</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="mock.js"></script>
+<script src="i18n.js"></script>
+<script src="i18n/en.js"></script>
+<script src="i18n/ja.js"></script>
+<script src="i18n/zh.js"></script>
+<script src="tour.js"></script>
+<script src="qr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

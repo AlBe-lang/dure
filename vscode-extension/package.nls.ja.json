@@ -1,0 +1,8 @@
+{
+  "description": "VS Code のサイドパネルで Dure の会話を見て、お願いし、権限を許可できます。自分のコンピューターで起動した Dure に接続します。",
+  "dure": "Dure",
+  "newChat": "新しい会話",
+  "openInBrowser": "Dure で開く",
+  "start": "Dure を起動",
+  "connectFile": "Dure 接続ファイルの場所。空なら ~/.dure/connect.json"
+}

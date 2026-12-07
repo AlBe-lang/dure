@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>두레 페어링</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+/* 휴대폰 페어링 */
+:root { --text: #3e3753; --muted: #6f6a85; --pri: #6f5bc4; --neg: #b8475a; --ground: #e7e6f3; color-scheme: light; }
+html, body { height: 100%; margin: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; color: var(--text); word-break: keep-all;
+  background: radial-gradient(ellipse at 90% -8%, rgba(253,186,127,.62), transparent 46%), radial-gradient(ellipse at 2% 106%, rgba(167,137,247,.52), transparent 52%), var(--ground);
+  display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; }
+.card { width: 100%; max-width: 360px; border-radius: 24px; padding: 28px 22px; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 14px 34px -12px rgba(62,55,83,.22); display: grid; gap: 14px; text-align: center; box-sizing: border-box; }
+.card img { width: 56px; height: 56px; justify-self: center; }
+h1 { font-size: 20px; margin: 0; } h1.bad { color: var(--neg); }
+p { margin: 0; line-height: 1.6; }
+.muted { color: var(--muted); font-size: 14px; }
+.code { font-size: 40px; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; margin: 6px 0; }
+.wait { display: inline-flex; gap: 8px; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
+.wait::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(83,81,108,.24); border-top-color: var(--pri); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .wait::before { animation: none; } }
+ol { text-align: left; margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: 15px; }
+a.btn { display: grid; place-items: center; height: 44px; border-radius: 14px; background: var(--pri); color: #fff; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="card" id="card" aria-live="polite"></main>
+<script src="/i18n.js"></script>
+<script src="/i18n/en.js"></script>
+<script src="/i18n/ja.js"></script>
+<script src="/i18n/zh.js"></script>
+<script>
+(() => {
+  const I = window.DureI18n; I.setLang(I.guess()); document.documentElement.lang = I.lang;
+  const t = I.t, card = document.getElementById("card");
+  const logo = '<img src="/apple-touch-icon.png" alt="">';
+  // QR의 # 뒤 값만 쓰고 주소창에서 바로 지운다 (기록 · 화면 공유에 남지 않게)
+  const secret = location.hash.slice(1);
+  history.replaceState(null, "", "/pair");
+  const show = (html) => { card.innerHTML = logo + html; };
+  const bad = (msg) => show(`<h1 class="bad">${t("이 QR은 쓸 수 없어요")}</h1><p class="muted">${msg || t("시간이 지났거나 이미 쓴 QR이에요.")}<br>${t("컴퓨터의 두레 설정 → 휴대폰에서 새 QR을 띄워 주세요.")}</p>`);
+  const post = (path) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ secret }) })
+    .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ""); return j; });
+  if (!secret) return bad();
+  post("/pair/open").then(({ code }) => {
+    show(`<h1>${t("두레와 페어링")}</h1><p class="muted">${t("컴퓨터 화면에 이 숫자가 보이는지 확인하고,")}<br>${t("컴퓨터에서 \"맞아요\"를 눌러 주세요.")}</p>
+      <p class="code">${code.slice(0, 3)} ${code.slice(3)}</p><p class="wait">${t("컴퓨터에서 확인을 기다리는 중")}</p>`);
+    const wait = () => post("/pair/wait").then((w) => {
+      if (w.state === "waiting") return setTimeout(wait, 1500);
+      if (w.state === "no") return bad(t("컴퓨터에서 \"아니에요\"를 눌렀어요."));
+      const ios = /iPhone|iPad/.test(navigator.userAgent);
+      show(`<h1>${t("페어링됐어요")}</h1><p class="muted">${t("이 휴대폰에서 두레를 볼 수 있어요.")}<br>${t("홈 화면에 추가하면 앱처럼 열리고 알림도 받아요.")}</p>
+        <ol>${ios ? `<li>${t("아래쪽 <b>공유</b> 단추를 눌러요")}</li><li>${t("<b>홈 화면에 추가</b>를 골라요")}</li>` : `<li>${t("브라우저 메뉴에서 <b>홈 화면에 추가</b>를 골라요")}</li>`}<li>${t("홈 화면의 두레를 열고 <b>알림 켜기</b>를 눌러요")}</li></ol>
+        <a class="btn" href="/">${t("두레 열기")}</a>`);
+    }).catch((e) => bad(e.message));
+    wait();
+  }).catch((e) => bad(e.message));
+})();
+</script>
+</body>
+</html>
