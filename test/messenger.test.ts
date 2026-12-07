@@ -152,6 +152,7 @@ describe("서버", () => {
     assert.equal(sent.length, before2, "끝남 알림을 끄면 보내지 않음");
     // 휴대폰 연결을 켜면 "두레에서 열기"가 그 대화로 (내 Tailscale 주소)
     assert.equal((await call("POST", "/api/phone/on")).status, 200);
+    await call("PUT", "/api/settings", { settings: { notifyDone: false, notifyReport: true } });   // 보고서 링크도 켬
     const before3 = sent.length;
     ws.send(JSON.stringify({ t: "send", paneId: "b1", text: "dist 지워줘" }));
     await wait(() => sent.length >= before3 + 2);
@@ -159,6 +160,7 @@ describe("서버", () => {
     assert.match(tgw.text, /확인이 필요해요/); assert.match(tgw.text, /<b>기다리는 확인<\/b> 1개/);
     assert.deepEqual(tgw.reply_markup.inline_keyboard, [[{ text: "두레에서 열기", url: `https://${TSDNS}/#pane=b1` }]]);
     assert.ok(!tgw.text.includes("지워줘"), "부탁 글은 안 보냄");
+    assert.match(tgw.text, new RegExp(`\\n<a href="https://${TSDNS.replace(/\./g, "\\.")}/#report=b1\\.\\d{13}">📄 보고서 보기</a>$`), "보고서 링크는 맨 아래 한 줄, 이번 부탁을 가리킴 (열쇠 없음)");
     await call("POST", "/api/phone/off");
     ws.close();
   });

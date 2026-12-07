@@ -116,6 +116,17 @@
   <button type="button" class="btn ghost" id="sel-clear">취소 <kbd>Esc</kbd></button>
 </div>
 
+<!-- 보고서: 메신저 알림의 "보고서 보기" -->
+<dialog id="dlg-report" class="dlg">
+  <form method="dialog">
+    <div class="dlg-head"><h2>보고서</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="닫기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="rp" id="report-body"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn primary rp-go" data-act="report-open">이 대화에서 이어서 하기</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- 새 대화 -->
 <dialog id="dlg-new" class="dlg">
   <form method="dialog" id="new-form">
@@ -300,6 +311,8 @@
       <p class="hint">브라우저를 닫아도 서버가 보내요. 대화 이름 · 폴더 이름 · 에이전트 같은 사실만 보내고, 대화 내용은 보내지 않아요. 휴대폰 연결을 켜 두면 "두레에서 열기" 단추가 붙어요.</p>
       <label class="check"><input type="checkbox" data-set="notifySummary"> 에이전트 말 한 줄도 같이 보내기</label>
       <p class="hint">켜면 에이전트가 마지막에 한 말의 첫 줄(80자)이 메신저에 남아요. 대화 내용이라 기본은 꺼져 있어요.</p>
+      <label class="check"><input type="checkbox" data-set="notifyReport"> 알림에 보고서 링크 붙이기</label>
+      <p class="hint" id="report-hint">먼저 휴대폰 연결을 켜 주세요. 링크가 휴대폰 연결 주소를 써요.</p>
     </section>
 
     <section class="set-pane" data-pane="phone" role="tabpanel" id="phone-sec" hidden></section>

@@ -3,7 +3,7 @@ export type Status = "idle" | "working" | "waiting" | "done" | "error";
 
 export type AgentEvent =
   | { type: "session"; id: string }                                   // 대화 이어 가기에 쓰는 세션 id
-  | { type: "you"; text: string; toGroup?: boolean; via?: "phone" }                  // 내가 보낸 말 (서버가 기록해 다시 붙는 화면에도 보낸다)
+  | { type: "you"; text: string; toGroup?: boolean; via?: "phone"; at?: number }       // 내가 보낸 말 (서버가 기록해 다시 붙는 화면에도 보낸다). at: 보낸 때 (보고서 링크)
   | { type: "note"; text: string }                                    // 화면에만 보이는 작은 안내 (묶음 차례·역할 바뀜 등)
   | { type: "context"; text: string }                                 // 묶음의 다른 창 소식을 같이 보냈음 (펼쳐 보기)
   | { type: "handoff"; dir: "out" | "in"; other: string; text: string } // 묶음 안 주고받기 (other = 상대 에이전트 id)
@@ -16,7 +16,7 @@ export type AgentEvent =
   | { type: "auto-allowed"; title: string; rule: string }             // "이 폴더에서 항상 허용"으로 자동 허용함
   | { type: "permission-done"; id: string; allow: boolean; expired?: boolean; via?: "phone" }   // expired: 서버가 다시 켜져서 답할 수 없게 된 질문
   | { type: "usage"; input: number; output: number; cacheWrite: number; cacheRead: number }
-  | { type: "status"; status: Status; message?: string };
+  | { type: "status"; status: Status; message?: string; at?: number };   // at: 서버가 기록한 때 (보고서 "걸린 시간")
 
 export interface StartOptions {
   bin: string;            // 실행 파일의 실제 경로

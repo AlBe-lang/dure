@@ -237,5 +237,6 @@
  "{name} 프로젝트가 handoff 상한에 닿아 멈췄어요. 계속할지 골라 주세요.": "The {name} project hit its handoff limit and paused. Choose whether to continue.",
  "시험으로 보낸 알림이에요": "This is a test notification",
  "잘 왔다면 연결이 끝났어요.": "If you got this, you're connected.",
- "보안 인증서를 준비하고 있어요. 준비되면 QR이 나와요.": "Preparing the security certificate. The QR code appears when it's ready."
+ "보안 인증서를 준비하고 있어요. 준비되면 QR이 나와요.": "Preparing the security certificate. The QR code appears when it's ready.",
+ "📄 보고서 보기": "📄 View report"
 }

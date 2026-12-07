@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Gather, discordBody, kakaoTemplate, mergeNotes, noteFor, plainText, slackBody, telegramBody, took, type Note } from "../server/notify.ts";
-import { lastSaid } from "../server/sessions.ts";
+import { lastSaid, reportLink } from "../server/sessions.ts";
 import { setServerLang } from "../server/i18n.ts";
 
 setServerLang("ko");
@@ -79,4 +79,28 @@ test("1분 안에 같은 종류는 모아서 한 번 (처음 것은 바로)", as
   assert.equal(out[2].url, "https://my-mac.tail-test.ts.net/", "모은 알림은 대화 하나가 아니라 두레 첫 화면으로");
   assert.equal(mergeNotes([wait, wait]).title, "확인이 필요한 대화가 2개예요");
   g.close();
+});
+
+test("보고서 링크: 켰을 때만 맨 아래 한 줄, 카카오는 200자 안에서도 링크 줄은 남김", () => {
+  const R = "https://my-mac.tail-test.ts.net/#report=p1.1765000000000";
+  const plain = noteFor("done", { title: "빵집", agent: "Codex", folder: "/w/b", url: URL });
+  assert.equal(plain.report, undefined);
+  for (const body of [JSON.stringify(telegramBody(plain)), JSON.stringify(discordBody(plain)), JSON.stringify(slackBody(plain)), plainText(plain)]) assert.ok(!body.includes("보고서"));
+  const n = noteFor("done", { title: "빵집", agent: "Codex", folder: "/w/b", url: URL, report: R });
+  const tg = telegramBody(n).text;
+  assert.ok(tg.trimEnd().endsWith(`<a href="${R}">📄 보고서 보기</a>`), "텔레그램: 맨 아래");
+  assert.ok(discordBody(n).embeds[0].description.endsWith(`(${R})`), "디스코드: 맨 아래");
+  const sl = slackBody(n).blocks as any[];
+  assert.equal(sl[sl.length - 2].text.text, `<${R}|📄 보고서 보기>`, "슬랙: 단추 아래, 꼬리말 위");
+  const long = noteFor("done", { title: "가".repeat(60), agent: "Claude Code", folder: "/w/" + "나".repeat(60), summary: "다".repeat(80), report: R });
+  const kk = kakaoTemplate(long).text;
+  assert.ok(kk.length <= 200 && kk.endsWith(R), "카카오: 200자 안, 링크 줄은 끝에");
+  assert.equal(mergeNotes([n, n]).report, undefined, "여럿을 모은 알림에는 붙이지 않음");
+});
+
+test("보고서 링크는 마지막 부탁을 가리키고, 열쇠는 넣지 않는다", () => {
+  const base = "https://m.ts.net";
+  assert.equal(reportLink(base, "p1", [{ type: "you", text: "a", at: 1 }, { type: "status", status: "done" }, { type: "you", text: "b", at: 1765000000000 }, { type: "text", delta: "x" }]), `${base}/#report=p1.1765000000000`);
+  assert.equal(reportLink(base, "p1", [{ type: "you", text: "옛 기록" }]), undefined, "시각이 없는 예전 기록이면 링크를 붙이지 않음");
+  assert.equal(reportLink(base, "p1", []), undefined);
 });

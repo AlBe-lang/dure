@@ -76,6 +76,12 @@ export function lastSaid(log: AgentEvent[]): string | undefined {
   return line ? (line.length > 80 ? line.slice(0, 79) + "…" : line) : undefined;
 }
 
+/** 보고서 링크: 이번 일(마지막 부탁)을 가리킨다. 열쇠는 넣지 않는다 (등록된 기기만 열림) */
+export function reportLink(base: string, paneId: string, log: AgentEvent[]): string | undefined {
+  for (let i = log.length - 1; i >= 0; i--) { const e = log[i]; if (e.type === "you") return e.at ? `${base}/#report=${encodeURIComponent(paneId)}.${e.at}` : undefined; }
+  return undefined;
+}
+
 const PANE_ID = /^[A-Za-z0-9_-]{1,40}$/;
 /** 대화 이름: 글자만, 줄바꿈·제어 문자 빼고 60자까지 */
 export const cleanTitle = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "");
@@ -515,6 +521,7 @@ export class Sessions {
 
   /** 이벤트를 기록하고 모든 화면에 보낸다 */
   private record(s: Session, e: AgentEvent) {
+    if ((e.type === "you" || e.type === "status") && e.at === undefined) e = { ...e, at: Date.now() };   // 보고서가 이 일을 가리키는 번호
     s.log.push(e);
     if (s.log.length > 2000) { s.log = compactLog(s.log); if (s.log.length > 2000) s.log.splice(0, s.log.length - 2000); }
     this.broadcast({ t: "event", paneId: s.paneId, e });
@@ -548,6 +555,7 @@ export class Sessions {
       ms: status === "done" && since ? Date.now() - since : undefined,
       url: base ? `${base}/#pane=${encodeURIComponent(s.paneId)}` : undefined,
       summary: set.notifySummary === true ? lastSaid(s.log) : undefined,   // 대화 내용이라 켠 사람만
+      report: base && set.notifyReport === true ? reportLink(base, s.paneId, s.log) : undefined,
     }));
   }
 

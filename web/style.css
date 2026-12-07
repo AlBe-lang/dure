@@ -888,3 +888,24 @@ select { border-radius: var(--r-ctl); background-color: var(--field); box-shadow
 .ph-dev { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; }
 .ph-dev b { display: block; } .ph-dev small { display: block; font-size: 12px; color: var(--muted); }
 #phone-sec > .btn, #phone-sec .share-row { justify-self: start; }
+
+/* ---------- 보고서 (메신저 알림의 "보고서 보기") ---------- */
+.rp { display: grid; gap: 10px; max-height: min(70vh, 720px); overflow: auto; overscroll-behavior: contain; }
+.rp-card { background: var(--well); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.rp-title { font-size: 17px; font-weight: 700; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+.rp-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.rp-meta .tag:not(.ok):not(.fix), .rp-files .tag { background: var(--pane-bg); box-shadow: inset 0 0 0 1px var(--pane-edge); }
+.rp-h { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+.rp-quote { margin: 0; padding-left: 10px; border-left: 3px solid var(--pane-edge); overflow-wrap: anywhere; }
+.rp-more summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.rp-card:has(.rp-more[open]) .rp-short { display: none; }
+.rp-files, .rp-asks { list-style: none; margin: 0; padding: 0; }
+.rp-files li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--pane-edge); min-width: 0; }
+.rp-files li:first-child, .rp-asks li:first-child { border-top: 0; }
+.rp-files code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rp-asks li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--pane-edge); }
+.rp-asks small { display: block; color: var(--muted); font-size: 12px; }
+.rp-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 7px; background: #9398c4; }
+.rp-dot.caution { background: #e0874a; }
+.rp-dot.danger { background: #d0435b; }
+.rp-go { width: 100%; }

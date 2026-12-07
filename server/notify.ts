@@ -170,6 +170,7 @@ export interface Note {
   items: [string, string][];
   url?: string;       // 휴대폰 연결이 켜져 있을 때만 (내 Tailscale 주소)
   summary?: string;   // "한 줄 요약 같이 보내기"를 켰을 때만
+  report?: string;    // "알림에 보고서 링크 붙이기"를 켰을 때만 (휴대폰 연결 주소, 맨 아래 한 줄)
 }
 const EMOJI: Record<NoteKind, string> = { waiting: "🟠", done: "🟢", error: "🔴", test: "🔵" };
 const COLOR: Record<NoteKind, number> = { waiting: 0xfdba7f, done: 0x3ba55d, error: 0xe5484d, test: 0x6f5bc4 };
@@ -184,14 +185,14 @@ export function took(ms: number): string {
   return m < 60 ? t("{m}분", { m }) : t("{h}시간 {m}분", { h: Math.floor(m / 60), m: m % 60 });
 }
 
-export function noteFor(kind: "waiting" | "done" | "error", f: { title: string; agent: string; folder: string; waiting?: number; ms?: number; url?: string; summary?: string }): Note {
+export function noteFor(kind: "waiting" | "done" | "error", f: { title: string; agent: string; folder: string; waiting?: number; ms?: number; url?: string; summary?: string; report?: string }): Note {
   const items: [string, string][] = [[t("대화"), f.title || f.agent], [t("폴더"), folderName(f.folder)]];
   if (kind === "waiting") items.push([t("기다리는 확인"), t("{n}개", { n: f.waiting || 1 })]);
   if (kind === "done" && f.ms !== undefined) items.push([t("걸린 시간"), took(f.ms)]);
   items.push([t("에이전트"), f.agent]);
   const p = { agent: f.agent, ga: "가" };   // 조사는 따로 넘겨서 번역할 때 뺄 수 있게
   return {
-    kind, items, url: f.url, summary: kind === "error" ? undefined : f.summary,
+    kind, items, url: f.url, summary: kind === "error" ? undefined : f.summary, report: f.report,
     title: kind === "done" ? t("일을 끝냈어요") : kind === "waiting" ? t("확인이 필요해요") : t("문제가 생겼어요"),
     line: kind === "done" ? t("{agent}{ga} 일을 끝냈어요.", p) : kind === "waiting" ? t("{agent}{ga} 내 확인을 기다려요.", p) : t("자세한 내용은 두레에서 확인해 주세요."),
   };
@@ -239,10 +240,14 @@ export class Gather {
 const BRAND = () => t("두레");
 const OPEN = () => t("두레에서 열기");
 const SUM = (s: string) => t("요약: {text}", { text: s });
+const REPORT = () => t("📄 보고서 보기");
 
 /** 글자만 (카카오톡 · 미리보기용) */
-export function plainText(n: Note): string {
-  return [`[${BRAND()}] ${n.title}`, n.line, ...(n.summary ? [SUM(n.summary)] : []), "", ...n.items.map(([a, b]) => `${a}: ${b}`)].join("\n");
+export function plainText(n: Note, max = Infinity): string {
+  const body = [`[${BRAND()}] ${n.title}`, n.line, ...(n.summary ? [SUM(n.summary)] : []), "", ...n.items.map(([a, b]) => `${a}: ${b}`)].join("\n");
+  if (!n.report) return body.slice(0, max);
+  const tail = `\n${REPORT()}: ${n.report}`;   // 넘치면 위를 줄이고 링크 줄은 남긴다
+  return body.slice(0, Math.max(0, max - tail.length)) + tail;
 }
 
 const escSlack = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -253,13 +258,14 @@ export function slackBody(n: Note) {
   ];
   if (n.items.length) blocks.push({ type: "section", fields: n.items.slice(0, 10).map(([a, b]) => ({ type: "mrkdwn", text: `*${escSlack(a)}*\n${escSlack(b)}`.slice(0, 2000) })) });
   if (n.url) blocks.push({ type: "actions", elements: [{ type: "button", text: { type: "plain_text", text: OPEN() }, url: n.url }] });
+  if (n.report) blocks.push({ type: "section", text: { type: "mrkdwn", text: `<${n.report}|${escSlack(REPORT())}>` } });
   blocks.push({ type: "context", elements: [{ type: "plain_text", text: BRAND() }] });
   return { text: `${n.title} · ${n.line}`, blocks };   // text: 알림 미리보기 글
 }
 
 const escMd = (s: string) => s.replace(/([\\*_~`|>\[\]()#-])/g, "\\$1");
 export function discordBody(n: Note) {
-  const desc = [escMd(n.line), ...(n.summary ? [escMd(SUM(n.summary))] : []), ...(n.url ? ["", `[${escMd(OPEN())} →](${n.url})`] : [])].join("\n");
+  const desc = [escMd(n.line), ...(n.summary ? [escMd(SUM(n.summary))] : []), ...(n.url ? ["", `[${escMd(OPEN())} →](${n.url})`] : []), ...(n.report ? ["", `[${escMd(REPORT())}](${n.report})`] : [])].join("\n");
   return {
     allowed_mentions: { parse: [] },   // @everyone 같은 호출이 울리지 않게
     embeds: [{ title: n.title.slice(0, 256), description: desc.slice(0, 4000), color: COLOR[n.kind], ...(n.url ? { url: n.url } : {}),
@@ -270,12 +276,12 @@ export function discordBody(n: Note) {
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export function telegramBody(n: Note) {
   const text = [`<b>${EMOJI[n.kind]} ${escHtml(n.title)}</b>`, escHtml(n.line), ...(n.summary ? [`<i>${escHtml(SUM(n.summary))}</i>`] : []), "",
-    ...n.items.map(([a, b]) => `<b>${escHtml(a)}</b> ${escHtml(b)}`)].join("\n");
+    ...n.items.map(([a, b]) => `<b>${escHtml(a)}</b> ${escHtml(b)}`), ...(n.report ? ["", `<a href="${escHtml(n.report)}">${escHtml(REPORT())}</a>`] : [])].join("\n");
   return { text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true, ...(n.url ? { reply_markup: { inline_keyboard: [[{ text: OPEN(), url: n.url }]] } } : {}) };
 }
 
 /** 카카오 기본 텍스트 템플릿: 글 200자 + 단추 하나. 단추 주소의 도메인은 카카오 앱의 "웹 도메인"에 등록돼 있어야 열린다 */
 export function kakaoTemplate(n: Note) {
   const link = n.url ?? "http://127.0.0.1";
-  return { object_type: "text", text: plainText(n).slice(0, 200), link: { web_url: link, mobile_web_url: link }, ...(n.url ? { button_title: OPEN() } : {}) };
+  return { object_type: "text", text: plainText(n, 200), link: { web_url: link, mobile_web_url: link }, ...(n.url ? { button_title: OPEN() } : {}) };
 }

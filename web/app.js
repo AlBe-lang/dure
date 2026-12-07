@@ -12,7 +12,7 @@
     theme: "system", font: "system", size: 14, leading: 1.55, density: "cozy", cAccent: "#1f1c2e",
     visual: "diagram", when: "auto", reduceMotion: false, agentColors: {}, agentAuth: {}, agentPerm: {}, customAgents: [],
     tourDone: false,   // 처음 켰을 때 사용 안내를 봤는지
-    notifyDone: true, notifyWait: true, notifySound: false, notifyWhen: "away", notifyContent: "fact", notifySummary: false, channels: {},
+    notifyDone: true, notifyWait: true, notifySound: false, notifyWhen: "away", notifyContent: "fact", notifySummary: false, notifyReport: false, channels: {},
     layout: { groups: [], pg: {} },
     rules: M.rules,   // 모든 에이전트에게 하는 말 (새로 여는 창부터)   // 묶음 구성 (어떤 창이 어떤 묶음인지). 서버로 켰을 때만 씀
     lang: "",   // 화면 언어. 비워 두면 컴퓨터 설정 따르기
@@ -680,13 +680,60 @@
   }
   /** 메신저 알림의 "두레에서 열기" (주소 끝 #pane=…): 그 대화로 바로 간다. 주소에서는 지운다 */
   function openFromHash() {
+    const rep = /^#report=([A-Za-z0-9_-]{1,40})\.(\d{10,16})$/.exec(location.hash);
+    if (rep) { history.replaceState(null, "", location.pathname + location.search); openReport(rep[1], Number(rep[2])); return; }
     const want = /^#pane=([A-Za-z0-9_-]{1,40})$/.exec(location.hash);
     if (!want) return;
     history.replaceState(null, "", location.pathname + location.search);
     const q = findPane(want[1]);
     if (q) { state.view = openOf(q); state.maxId = null; }
   }
-  addEventListener("hashchange", () => { if (location.hash.startsWith("#pane=")) { openFromHash(); render(); } });
+  addEventListener("hashchange", () => { if (/^#(pane|report)=/.test(location.hash)) { openFromHash(); render(); } });
+
+  /* ---------- 보고서: 부탁 하나부터 끝날 때까지를 한 장으로 (메신저 알림의 "보고서 보기") ---------- */
+  const dRep = $("#dlg-report");
+  function reportOf(p, at) {
+    const i = p.messages.findIndex((m) => m.who === "me" && m.at === at);
+    if (i < 0) return null;
+    const me = p.messages[i];
+    let j = p.messages.findIndex((m, k) => k > i && m.who === "me");
+    if (j < 0) j = p.messages.length;
+    const blocks = p.messages.slice(i + 1, j).flatMap((m) => m.blocks || []);
+    const files = new Map();
+    const base = (f) => String(f).split(/[\\/]/).pop();
+    blocks.forEach((b) => {   // 실제로 쓴 파일(도구) + 에이전트가 적은 바뀐 파일 목록
+      if (b.type === "tool" && b.file) files.set(base(b.file), b.name === "Write" ? t("씀") : /Edit/.test(b.name || "") ? t("고침") : files.get(base(b.file)) || "");
+      if (b.type === "files") (b.items || []).forEach((f) => { if (f.name && !files.get(base(f.name))) files.set(base(f.name), f.change || ""); });
+    });
+    let answer = "";
+    for (const m of p.messages.slice(i + 1, j).reverse()) { const tx = (m.blocks || []).filter((b) => b.type === "text").map((b) => b.md).join("\n\n").trim(); if (tx) { answer = tx; break; } }
+    return { me, files: [...files], answer, asks: blocks.filter((b) => b.type === "permission" || b.type === "auto"), error: blocks.find((b) => b.type === "error") };
+  }
+  function openReport(paneId, at) {
+    const p = findPane(paneId);
+    const r = p && reportOf(p, at);
+    if (!r) { if (p) { state.view = openOf(p); state.maxId = null; } toast(t("이 보고서는 더 이상 없어요. 대화에서 확인해 주세요.")); return; }
+    const when = new Date(at).toLocaleTimeString(DureI18n.locale, { hour: "numeric", minute: "2-digit" });
+    const status = r.error ? `<span class="tag fix">${t("문제가 생김")}</span>` : r.me.endAt ? `<span class="tag ok">${t("끝남")}</span>` : `<span class="tag">${t("하는 중")}</span>`;
+    const took = r.me.endAt ? Math.round((r.me.endAt - at) / 60000) : null;
+    const LV = { danger: t("위험"), caution: t("주의"), normal: t("보통") };
+    const DEC = { allow: t("허용"), deny: t("거부"), expired: t("답하지 못함") };
+    const ask = (b) => b.type === "auto"
+      ? `<li><span class="rp-dot normal" aria-hidden="true"></span><span><b>${esc(b.summary)}</b></span></li>`
+      : `<li><span class="rp-dot ${b.level}" aria-hidden="true"></span><span><b>${esc(b.title)}</b><small>${LV[b.level] || ""} · ${b.decided ? DEC[b.decided] + (b.fromPhone ? " " + t("(휴대폰에서)") : "") : t("아직 답하지 않음")}</small></span></li>`;
+    $("#report-body").innerHTML = `
+      <div class="rp-card"><p class="rp-title">${esc(titleOf(p))}</p><p class="rp-meta">${status}<span class="tag">${esc(agent(p.agent).name)}</span>${took !== null ? `<span class="tag">${took < 1 ? t("1분 안") : t("{n}분", { n: took })}</span>` : ""}<span class="tag">${esc(when)}</span>${r.me.tokens ? `<span class="tag">${t("토큰 {n}", { n: r.me.tokens.toLocaleString() })}</span>` : ""}</p></div>
+      <div class="rp-card"><p class="rp-h">${t("내가 부탁한 것")}</p><blockquote class="rp-quote">${esc(r.me.text).replace(/\n/g, "<br>")}</blockquote></div>
+      ${r.answer ? `<div class="rp-card"><p class="rp-h">${t("에이전트의 마지막 답")}</p>${r.answer.length > 240 ? `<div class="rp-short">${renderText(r.answer.slice(0, 240) + "…")}</div><details class="rp-more"><summary>${t("전체 보기")}</summary>${renderText(r.answer)}</details>` : renderText(r.answer)}</div>` : ""}
+      ${r.error ? `<div class="rp-card">${renderBlock(r.error)}</div>` : ""}
+      <div class="rp-card"><p class="rp-h">${t("바뀐 파일 {n}개", { n: r.files.length })}</p>${r.files.length ? `<ul class="rp-files">${r.files.map(([f, how]) => `<li><code>${esc(f)}</code>${how ? `<span class="tag">${esc(how)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="hint">${t("바뀐 파일이 없어요.")}</p>`}</div>
+      ${r.asks.length ? `<div class="rp-card"><p class="rp-h">${t("물어본 것 {n}개", { n: r.asks.length })}</p><ul class="rp-asks">${r.asks.map(ask).join("")}</ul></div>` : ""}`;
+    dRep.dataset.pane = p.id;
+    if (!dRep.open) dRep.showModal();
+  }
+  dRep?.addEventListener("click", (e) => {
+    if (e.target.closest('[data-act="report-open"]')) { const p = findPane(dRep.dataset.pane); dRep.close(); if (p) go(openOf(p)); }
+  });
   function go(view) { state.view = view; state.maxId = null; closeSide(); render(); $("#main").scrollTop = 0; }
 
   /* ---------- 가짜 에이전트 동작 ---------- */
@@ -812,16 +859,17 @@
   }
   /* 서버 이벤트 하나를 그 창의 대화에 반영한다 */
   function applyEvent(p, e) {
+    const lastMe = () => { for (let i = p.messages.length - 1; i >= 0; i--) if (p.messages[i].who === "me") return p.messages[i]; return null; };
     const lastAgent = () => { let m = p.messages[p.messages.length - 1]; if (!m || m.who !== "agent") { m = { who: "agent", blocks: [] }; p.messages.push(m); } return m; };
     switch (e.type) {
       case "session": p.sessionId = e.id; break;
-      case "you": p.messages.push({ who: "me", text: e.text, toGroup: !!e.toGroup, phone: e.via === "phone" }); p.updated = nowHM(); p.resting = false; break;
+      case "you": p.messages.push({ who: "me", text: e.text, toGroup: !!e.toGroup, phone: e.via === "phone", at: e.at, tokens: 0 }); p.updated = nowHM(); p.resting = false; break;
       case "note": lastAgent().blocks.push({ type: "note", text: e.text }); break;
       case "context": lastAgent().blocks.push({ type: "context", text: e.text }); break;
       case "handoff": p.messages.push({ who: "agent", blocks: [{ type: "handoff", dir: e.dir, other: e.other, text: e.text }] }); break;
       case "message-start": p.messages.push({ who: "agent", blocks: [] }); break;
       case "text": { const m = lastAgent(); const b = m.blocks[m.blocks.length - 1]; if (b && b.type === "text") b.md += e.delta; else m.blocks.push({ type: "text", md: e.delta }); break; }
-      case "tool": lastAgent().blocks.push({ type: "tool", summary: e.summary }); break;
+      case "tool": lastAgent().blocks.push({ type: "tool", summary: e.summary, file: e.file, name: e.name }); break;
       case "permission": {
         const t = e.title ? { title: e.title, plain: e.plain, cmd: e.cmd } : permText(e.tool, e.input || {});
         lastAgent().blocks.push({ type: "permission", id: e.id, level: e.level || "caution", danger: e.level === "danger", reasons: e.reasons || [], canAlways: !!e.canAlways, ...t });
@@ -829,11 +877,12 @@
       }
       case "auto-allowed": lastAgent().blocks.push({ type: "auto", summary: t("{what} → 자동 허용 ({rule}, 이 폴더에서 항상 허용함)", { what: e.title.replace(/해도 될까요\?|도 될까요\?/, ""), rule: e.rule }) }); break;
       case "permission-done": p.messages.forEach((m) => (m.blocks || []).forEach((b) => { if (b.id === e.id) { if (!b.decided) b.decided = e.expired ? "expired" : e.allow ? "allow" : "deny"; b.confirming = false; if (e.via === "phone") b.fromPhone = true; } })); break;
-      case "usage": p.tokens += (e.input || 0) + (e.output || 0) + (e.cacheWrite || 0); break;
+      case "usage": { const n = (e.input || 0) + (e.output || 0) + (e.cacheWrite || 0); p.tokens += n; const me = lastMe(); if (me) me.tokens = (me.tokens || 0) + n; break; }
       case "status":
         p.status = e.status;
         if (e.status === "error" && e.message) lastAgent().blocks.push({ type: "error", message: e.message });
         if (e.status === "done" || e.status === "waiting") p.updated = nowHM();
+        if ((e.status === "done" || e.status === "error") && e.at) { const me = lastMe(); if (me) me.endAt = e.at; }   // 보고서 "걸린 시간"
         break;
     }
   }
@@ -1348,6 +1397,15 @@
       });
     } catch (e) { ids.forEach((id) => ($(`[data-key-state="${id}"]`).textContent = e.message)); }
   }
+  /* "알림에 보고서 링크 붙이기": 휴대폰 연결 주소를 쓰므로 연결이 켜져 있을 때만 */
+  async function renderReportOpt() {
+    const box = $('[data-set="notifyReport"]'), hint = $("#report-hint");
+    if (!box || !hint) return;
+    let on = false;
+    if (API && !REMOTE) { try { on = !!(await api("GET", "/api/phone")).on; } catch { /* 그대로 끔 */ } }
+    box.disabled = !on;
+    hint.textContent = on ? t("메신저 알림 맨 아래에 한 줄로 붙어요. 링크는 등록된 휴대폰·태블릿에서만 열려요.") : t("먼저 휴대폰 연결을 켜 주세요. 링크가 휴대폰 연결 주소를 써요.");
+  }
   function syncSettingsForm() {
     // 편집기 칸: 둘 이상 찾았을 때만 보인다
     const es = $('[data-set="editor"]');
@@ -1357,7 +1415,7 @@
     $('[data-out="size"]').textContent = S.size + "px";
     $('[data-out="leading"]').textContent = Number(S.leading).toFixed(1);
     $("#token-hint").textContent = t(TOKEN_HINT[S.visual]);
-    renderAgentList(); renderNotifyPerm(); renderChannels();
+    renderAgentList(); renderNotifyPerm(); renderChannels(); renderReportOpt();
   }
   /* 메신저 알림: 서버가 연결 상태만 알려 준다 (토큰·주소는 화면에 다시 오지 않음) */
   const MSG = [
