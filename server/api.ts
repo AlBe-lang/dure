@@ -9,6 +9,7 @@ import { createFolder, display, expand, FolderError, listDirs, pickFolder } from
 import { CMD_PATTERN, rootNameFor, type CustomAgent, type Store } from "./store.ts";
 import { deleteSecret, hasSecret, SecretError, setSecret } from "./secrets.ts";
 import { CHANNELS, NotifyError, Notifier, type Channel } from "./notify.ts";
+import type { DiscordReplies, TelegramReplies } from "./reply.ts";
 import { setServerLang, t } from "./i18n.ts";
 import { defaultAppDirs, findEditors, openIn, resolveTarget, type Launcher } from "./editors.ts";
 import { PhoneError, type Phone } from "./phone.ts";
@@ -22,6 +23,7 @@ export interface ApiContext {
   port?: number;
   editorAppDirs?: string[];   // 시험용: 맥 앱을 찾을 폴더 (기본 /Applications · ~/Applications)
   launchEditor?: Launcher;    // 시험용: 편집기를 실제로 띄우지 않고 받기만
+  replies?: { telegram: TelegramReplies; discord: DiscordReplies };  // 메신저 답장으로 이어서 하기 (main.ts가 채움)
   phone?: {                   // 휴대폰 연결 (main.ts가 채움)
     phone: Phone;
     on: () => Promise<void>;
@@ -83,6 +85,7 @@ async function agentsList(ctx: ApiContext, refresh: boolean) {
 export async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, ctx: ApiContext): Promise<void> {
   const m = req.method ?? "GET";
   const p = url.pathname;
+  const syncReplies = async () => { await ctx.replies?.telegram.sync(); await ctx.replies?.discord.sync(); };
   try {
     if (m === "GET" && p === "/api/health") return send(res, 200, { ok: true, version: ctx.version });
 
@@ -171,6 +174,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, url: 
       await ctx.store.saveSettings(clean);
       setServerLang(clean.lang || "ko");
       ctx.store.rootName = rootNameFor(clean.lang);
+      await syncReplies();   // 답장으로 이어서 하기를 켜고 끔
       return send(res, 200, { ok: true });
     }
 
@@ -190,13 +194,31 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, url: 
     if (m === "DELETE" && sec) { await deleteSecret(sec[1], ctx.pathEnv); return send(res, 200, { ok: true }); }
 
     // 메신저 알림: 연결 상태·연결·끊기·시험으로 보내기 (토큰·주소는 돌려주지 않는다)
-    if (m === "GET" && p === "/api/notify") return send(res, 200, { channels: await ctx.notifier.status() });
+    if (m === "GET" && p === "/api/notify") return send(res, 200, {
+      channels: await ctx.notifier.status(), discordBot: await ctx.notifier.discordBotInfo(url.searchParams.get("guilds") === "1"),
+      reply: ctx.replies ? { telegram: await ctx.replies.telegram.status(), discord: await ctx.replies.discord.status() } : null,
+    });
+    if (m === "POST" && p === "/api/notify/telegram/verify") {   // 내 계정 확인 숫자 (이 컴퓨터 화면에만 보인다)
+      if (!ctx.replies || !(await ctx.notifier.status()).telegram) return send(res, 400, { error: t("먼저 텔레그램을 연결해 주세요.") });
+      return send(res, 200, await ctx.replies.telegram.startCode());
+    }
+    if (m === "POST" && p === "/api/notify/discord/verify") {   // 디스코드: 숫자를 보낸 계정과 그 채널을 기억한다
+      if (!ctx.replies || !(await ctx.notifier.discordBotInfo()).connected) return send(res, 400, { error: t("먼저 디스코드 봇을 연결해 주세요.") });
+      return send(res, 200, await ctx.replies.discord.startCode());
+    }
+    if (p === "/api/notify/discord-bot" && (m === "PUT" || m === "DELETE")) {
+      if (m === "PUT") { const b = await readJson(req); await ctx.notifier.connectDiscordBot(String(b.value ?? "")); }
+      else await ctx.notifier.disconnectDiscordBot();
+      ctx.replies?.discord.reset();
+      await syncReplies();
+      return send(res, 200, { channels: await ctx.notifier.status(), discordBot: await ctx.notifier.discordBotInfo() });
+    }
     if (m === "GET" && p === "/api/notify/kakao/login") return send(res, 200, { url: await ctx.notifier.kakaoLoginUrl(`http://127.0.0.1:${ctx.port}/oauth/kakao`) });
     const nt = p.match(/^\/api\/notify\/([a-z]+)(\/test)?$/);
     if (nt && (CHANNELS as string[]).includes(nt[1])) {
       const ch = nt[1] as Channel;
-      if (m === "PUT" && !nt[2]) { const b = await readJson(req); await ctx.notifier.connect(ch, String(b.value ?? ""), String(b.secret ?? "")); return send(res, 200, { channels: await ctx.notifier.status() }); }
-      if (m === "DELETE" && !nt[2]) { await ctx.notifier.disconnect(ch); return send(res, 200, { channels: await ctx.notifier.status() }); }
+      if (m === "PUT" && !nt[2]) { const b = await readJson(req); await ctx.notifier.connect(ch, String(b.value ?? ""), String(b.secret ?? "")); await syncReplies(); return send(res, 200, { channels: await ctx.notifier.status() }); }
+      if (m === "DELETE" && !nt[2]) { await ctx.notifier.disconnect(ch); await syncReplies(); return send(res, 200, { channels: await ctx.notifier.status() }); }
       if (m === "POST" && nt[2]) { await ctx.notifier.send(ch, { kind: "test", title: t("시험으로 보낸 알림이에요"), line: t("잘 왔다면 연결이 끝났어요."), items: [] }); return send(res, 200, { ok: true }); }
     }
 

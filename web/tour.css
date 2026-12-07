@@ -31,3 +31,10 @@
 .tour__warn { padding: 10px 12px; border-radius: 12px; background: #fdf1e7; color: #8a4a1c; font-size: 14px; }
 .tour__muted { font-size: 13px; color: #8a83a0; margin-top: 10px !important; }
 #tour-again { margin-top: 14px; }
+/* 메신저 연결 가이드 */
+.tour__ext { display: inline-flex; gap: 6px; align-items: center; background: #f4f1fd; color: #5a47ad; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 700; margin: 2px 0 8px; text-decoration: none; }
+.tour__ext:hover { background: #e7e0fb; }
+.tour__body ol { margin: 4px 0 8px; padding-left: 20px; }
+.tour__body code { background: #f4f1fd; border-radius: 6px; padding: 0 5px; font-size: 13px; }
+.tour__tip { padding: 8px 12px; border-radius: 12px; background: #fdf1e7; color: #8a4a1c; font-size: 13px; }
+.tour__ok { padding: 8px 12px; border-radius: 12px; background: #e6f4ec; color: #2f6b47; font-size: 13px; font-weight: 600; }

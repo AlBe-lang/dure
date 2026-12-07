@@ -1,5 +1,6 @@
 // 처음 켰을 때 사용 안내. 화면 위 말풍선이 하나씩 짚어 준다.
 // app.js가 window.DureTour.start({ agents, onEnd })로 부른다. 처음 한 번은 자동, 그다음은 설정 → 화면 → "사용 안내 다시 보기".
+// 메신저 연결 가이드도 같은 카드로: start({ steps, alive, onEnd }). 단계마다 target(선택자 · 함수) · until · wait · go · onGo · onEnter · optional
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const visible = (el) => !!el && !el.hidden && el.getClientRects().length > 0;
@@ -45,10 +46,11 @@
     addEventListener("keydown", (e) => { if (e.key === "Escape" && i >= 0 && !document.querySelector("dialog[open]")) end(); });
   }
   const raise = () => { try { root.hidePopover(); } catch (_) {} try { root.showPopover(); } catch (_) {} };   // 열린 대화상자보다 위로
-  const target = () => { const s = STEPS[i]; const t = s?.target ? $(s.target) : null; return visible(t) ? t : null; };
+  const target = () => { const s = STEPS[i]; const t = typeof s?.target === "function" ? s.target() : s?.target ? $(s.target) : null; return visible(t) ? t : null; };
 
   function place() {
     if (i < 0) return;
+    if (opts.alive && !opts.alive()) return end();   // 가이드가 열린 설정 창을 닫으면 같이 끝낸다
     const s = STEPS[i];
     if (s.until && s.until()) { show(i + 1); }
     const t = target(), pad = 6;
@@ -74,15 +76,16 @@
     while (i < STEPS.length && STEPS[i].skipIfMissing && !target()) i++;
     if (i >= STEPS.length) return end();
     const s = STEPS[i];
+    try { s.onEnter?.(); } catch (_) {}
     const tg = target();
-    if (tg) setTimeout(() => tg.scrollIntoView?.({ block: "nearest" }), 0);   // 위치는 매 프레임 다시 잡는다
+    if (tg) setTimeout(() => tg.scrollIntoView?.({ block: opts.steps ? "center" : "nearest" }), 0);   // 가이드는 가운데로 (설정 창 아래 끝에 걸리지 않게)   // 위치는 매 프레임 다시 잡는다
     const dots = STEPS.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
-    card.innerHTML = `<p class="tour__step">${i + 1} / ${STEPS.length}</p><h3 class="tour__title">${s.title}</h3><div class="tour__body">${s.body}</div>
+    card.innerHTML = `<p class="tour__step">${i + 1} / ${STEPS.length}</p><h3 class="tour__title">${s.title}</h3><div class="tour__body">${typeof s.body === "function" ? s.body() : s.body}</div>
       <div class="tour__foot"><div class="tour__dots" aria-hidden="true">${dots}</div><div class="tour__btns">
-      ${i < STEPS.length - 1 ? `<button type="button" class="tour__skip">${t("건너뛰기")}</button>` : ""}
-      ${s.until ? `<span class="tour__wait">${t("눌러 보세요")}</span>` : `<button type="button" class="tour__go">${s.go || t("다음")}</button>`}</div></div>`;
-    $(".tour__skip", card)?.addEventListener("click", end);
-    $(".tour__go", card)?.addEventListener("click", () => { raise(); show(i + 1); });
+      ${i < STEPS.length - 1 ? `<button type="button" class="tour__skip">${s.optional ? t("건너뛰기") : opts.stop || t("건너뛰기")}</button>` : ""}
+      ${s.until ? `<span class="tour__wait">${s.wait || t("눌러 보세요")}</span>` : `<button type="button" class="tour__go">${s.go || t("다음")}</button>`}</div></div>`;
+    $(".tour__skip", card)?.addEventListener("click", () => (s.optional ? show(i + 1) : end()));
+    $(".tour__go", card)?.addEventListener("click", () => { try { s.onGo?.(); } catch (_) {} raise(); show(i + 1); });
     card.querySelectorAll("[data-fill]").forEach((b) => b.addEventListener("click", () => {
       const ta = $("#panes .composer textarea"); if (ta) { ta.value = b.dataset.fill; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.focus(); }
     }));
@@ -92,7 +95,7 @@
 
   function start(o = {}) {
     opts = o; if (!root) build();
-    STEPS = steps(o.agents || []);
+    STEPS = o.steps || steps(o.agents || []);
     cancelAnimationFrame(raf); raise(); show(0); place();
   }
   function end() {

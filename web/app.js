@@ -12,7 +12,7 @@
     theme: "system", font: "system", size: 14, leading: 1.55, density: "cozy", cAccent: "#1f1c2e",
     visual: "diagram", when: "auto", reduceMotion: false, agentColors: {}, agentAuth: {}, agentPerm: {}, customAgents: [],
     tourDone: false,   // 처음 켰을 때 사용 안내를 봤는지
-    notifyDone: true, notifyWait: true, notifySound: false, notifyWhen: "away", notifyContent: "fact", notifySummary: false, notifyReport: false, channels: {},
+    notifyDone: true, notifyWait: true, notifySound: false, notifyWhen: "away", notifyContent: "fact", notifySummary: false, notifyReport: false, notifyReply: false, channels: {},
     layout: { groups: [], pg: {} },
     rules: M.rules,   // 모든 에이전트에게 하는 말 (새로 여는 창부터)   // 묶음 구성 (어떤 창이 어떤 묶음인지). 서버로 켰을 때만 씀
     lang: "",   // 화면 언어. 비워 두면 컴퓨터 설정 따르기
@@ -270,7 +270,7 @@
       }
       case "permission": {
         if (b.decided === "expired") return `<p class="b-decided expired" title="${t("서버가 다시 켜져서 이 질문은 취소됐어요. 필요하면 다시 부탁해 주세요")}">${ICON.close}${t("취소됨: {title}", { title: esc(b.title) })}</p>`;
-        if (b.decided) return `<p class="b-decided ${b.decided}">${b.decided === "allow" ? ICON.check + t("허용함: {title}", { title: esc(b.title) }) : ICON.close + t("거부함: {title}", { title: esc(b.title) })}${b.fromPhone ? `<span class="from-phone">${t("휴대폰에서")}</span>` : ""}</p>`;
+        if (b.decided) return `<p class="b-decided ${b.decided}">${b.decided === "allow" ? ICON.check + t("허용함: {title}", { title: esc(b.title) }) : ICON.close + t("거부함: {title}", { title: esc(b.title) })}${b.fromPhone ? `<span class="from-phone">${t("휴대폰에서")}</span>` : ""}${b.fromMessenger ? `<span class="from-phone">${t("메신저에서")}</span>` : ""}</p>`;
         if (REMOTE && b.confirming) return `<div class="b-perm danger confirm" id="${b.id}" tabindex="-1">
           <p class="perm-level">${t("한 번 더 확인해 주세요")}</p>
           <p class="perm-title">${esc(b.title)}</p>
@@ -326,7 +326,7 @@
     return out.join("");
   }
   function renderMsg(m) {
-    if (m.who === "me") return `<div class="msg me">${m.toGroup ? `<p class="to-group">${t("묶음 전체에")}</p>` : ""}${m.phone ? `<p class="to-group">${t("휴대폰에서")}</p>` : ""}<p>${esc(m.text)}</p></div>`;
+    if (m.who === "me") return `<div class="msg me">${m.toGroup ? `<p class="to-group">${t("묶음 전체에")}</p>` : ""}${m.phone ? `<p class="to-group">${t("휴대폰에서")}</p>` : ""}${m.messenger ? `<p class="to-group">${t("메신저에서")}</p>` : ""}<p>${esc(m.text)}</p></div>`;
     if (m.who === "shared") return `<div class="msg shared"><p class="sh-head">${t("내가 {name}에게 한 말", { name: esc(agent(m.from).name) })}</p><p>${esc(m.text)}</p></div>`;
     return `<div class="msg agent">${m.blocks.map(renderBlock).join("")}</div>`;
   }
@@ -720,7 +720,7 @@
     const DEC = { allow: t("허용"), deny: t("거부"), expired: t("답하지 못함") };
     const ask = (b) => b.type === "auto"
       ? `<li><span class="rp-dot normal" aria-hidden="true"></span><span><b>${esc(b.summary)}</b></span></li>`
-      : `<li><span class="rp-dot ${b.level}" aria-hidden="true"></span><span><b>${esc(b.title)}</b><small>${LV[b.level] || ""} · ${b.decided ? DEC[b.decided] + (b.fromPhone ? " " + t("(휴대폰에서)") : "") : t("아직 답하지 않음")}</small></span></li>`;
+      : `<li><span class="rp-dot ${b.level}" aria-hidden="true"></span><span><b>${esc(b.title)}</b><small>${LV[b.level] || ""} · ${b.decided ? DEC[b.decided] + (b.fromPhone ? " " + t("(휴대폰에서)") : b.fromMessenger ? " " + t("(메신저에서)") : "") : t("아직 답하지 않음")}</small></span></li>`;
     $("#report-body").innerHTML = `
       <div class="rp-card"><p class="rp-title">${esc(titleOf(p))}</p><p class="rp-meta">${status}<span class="tag">${esc(agent(p.agent).name)}</span>${took !== null ? `<span class="tag">${took < 1 ? t("1분 안") : t("{n}분", { n: took })}</span>` : ""}<span class="tag">${esc(when)}</span>${r.me.tokens ? `<span class="tag">${t("토큰 {n}", { n: r.me.tokens.toLocaleString() })}</span>` : ""}</p></div>
       <div class="rp-card"><p class="rp-h">${t("내가 부탁한 것")}</p><blockquote class="rp-quote">${esc(r.me.text).replace(/\n/g, "<br>")}</blockquote></div>
@@ -863,7 +863,7 @@
     const lastAgent = () => { let m = p.messages[p.messages.length - 1]; if (!m || m.who !== "agent") { m = { who: "agent", blocks: [] }; p.messages.push(m); } return m; };
     switch (e.type) {
       case "session": p.sessionId = e.id; break;
-      case "you": p.messages.push({ who: "me", text: e.text, toGroup: !!e.toGroup, phone: e.via === "phone", at: e.at, tokens: 0 }); p.updated = nowHM(); p.resting = false; break;
+      case "you": p.messages.push({ who: "me", text: e.text, toGroup: !!e.toGroup, phone: e.via === "phone", messenger: e.via === "messenger", at: e.at, tokens: 0 }); p.updated = nowHM(); p.resting = false; break;
       case "note": lastAgent().blocks.push({ type: "note", text: e.text }); break;
       case "context": lastAgent().blocks.push({ type: "context", text: e.text }); break;
       case "handoff": p.messages.push({ who: "agent", blocks: [{ type: "handoff", dir: e.dir, other: e.other, text: e.text }] }); break;
@@ -876,7 +876,7 @@
         break;
       }
       case "auto-allowed": lastAgent().blocks.push({ type: "auto", summary: t("{what} → 자동 허용 ({rule}, 이 폴더에서 항상 허용함)", { what: e.title.replace(/해도 될까요\?|도 될까요\?/, ""), rule: e.rule }) }); break;
-      case "permission-done": p.messages.forEach((m) => (m.blocks || []).forEach((b) => { if (b.id === e.id) { if (!b.decided) b.decided = e.expired ? "expired" : e.allow ? "allow" : "deny"; b.confirming = false; if (e.via === "phone") b.fromPhone = true; } })); break;
+      case "permission-done": p.messages.forEach((m) => (m.blocks || []).forEach((b) => { if (b.id === e.id) { if (!b.decided) b.decided = e.expired ? "expired" : e.allow ? "allow" : "deny"; b.confirming = false; if (e.via === "phone") b.fromPhone = true; if (e.via === "messenger") b.fromMessenger = true; } })); break;
       case "usage": { const n = (e.input || 0) + (e.output || 0) + (e.cacheWrite || 0); p.tokens += n; const me = lastMe(); if (me) me.tokens = (me.tokens || 0) + n; break; }
       case "status":
         p.status = e.status;
@@ -1397,6 +1397,43 @@
       });
     } catch (e) { ids.forEach((id) => ($(`[data-key-state="${id}"]`).textContent = e.message)); }
   }
+  /* 메신저 상태: 서버가 연결 상태만 알려 준다 (토큰·주소는 화면에 다시 오지 않음) */
+  let msgState = null, dcBot = { connected: false, webhook: false }, replySt = null, lastNotify = "", pollTimer = 0, guideOn = null;
+  const fmtCode = (c) => String(c).replace(/(\d{3})(\d{3})/, "$1 $2");
+  async function loadNotify(guilds = false) {
+    const st = await api("GET", "/api/notify" + (guilds ? "?guilds=1" : ""));
+    msgState = st.channels || {}; dcBot = st.discordBot || { connected: false, webhook: false }; replySt = st.reply;
+  }
+  /* 다시 읽고, 바뀐 것이 있을 때만 메신저 목록을 다시 그린다 (붙여 넣던 칸이 지워지지 않게) */
+  async function refreshNotify() {
+    if (!API || REMOTE) return;
+    try { await loadNotify(guideOn === "discord-bot" && dcBot.connected && !dcBot.guilds && !dcBot.verified); } catch (_) { return; }
+    const sig = JSON.stringify([msgState, dcBot, replySt]);
+    if (sig !== lastNotify) { lastNotify = sig; renderChannels(); } else renderReplyOpt();
+    poll();
+  }
+  /* 숫자 확인을 기다리거나 가이드를 따라 하는 동안만 다시 읽는다 */
+  function poll() {
+    clearTimeout(pollTimer);
+    const live = !!(replySt && ((replySt.telegram && replySt.telegram.code) || (replySt.discord && replySt.discord.code)));
+    if (dSet.open && (live || guideOn)) pollTimer = setTimeout(refreshNotify, live ? 3000 : 2000);
+  }
+  /* "메신저에서 답장으로 이어서 하기": 텔레그램은 여기서 내 계정 확인, 디스코드는 디스코드 칸에서 채널 확인 */
+  function renderReplyOpt() {
+    const box = $("#reply-tg");
+    if (!box) return;
+    if (!API || REMOTE || !S.notifyReply || !msgState) { box.hidden = true; return; }
+    const tg = replySt && replySt.telegram, dc = replySt && replySt.discord, parts = [];
+    if (msgState.telegram && tg) {
+      if (tg.verified) parts.push(`<p class="ch-ok">${ICON.check}${t("내 텔레그램 계정을 확인했어요. 이 계정의 답장만 받아요.")}</p><button type="button" class="btn small link" data-act="tg-verify">${t("다른 계정으로 바꾸기")}</button>`);
+      else if (tg.code) parts.push(`<p>${t("텔레그램에서 내 봇에게 이 숫자를 보내 주세요.")}</p><p class="tg-code num">${esc(fmtCode(tg.code))}</p><p class="hint">${t("5분 안에, 한 번만 쓸 수 있어요. 이 숫자를 보낸 계정의 답장만 받아요.")}</p>`);
+      else parts.push(`<p class="hint">${t("어느 텔레그램 계정의 답장을 받을지 확인해야 해요.")}</p><button type="button" class="btn small" data-act="tg-verify">${t("내 계정 확인")}</button>`);
+    }
+    if (dcBot.connected && dc) parts.push(dc.verified ? `<p class="ch-ok">${ICON.check}${esc(t("디스코드: #{channel}에서 내 계정의 답장만 받아요.", { channel: dcBot.channel || "" }))}</p>`
+      : `<p class="hint">${t("디스코드: 위 메신저 목록의 디스코드 칸에서 알림 받을 채널을 확인해 주세요.")}</p>`);
+    box.hidden = false;
+    box.innerHTML = parts.length ? parts.join("") : `<p class="hint">${t("텔레그램이나 디스코드 봇을 먼저 연결해 주세요.")}</p>`;
+  }
   /* "알림에 보고서 링크 붙이기": 휴대폰 연결 주소를 쓰므로 연결이 켜져 있을 때만 */
   async function renderReportOpt() {
     const box = $('[data-set="notifyReport"]'), hint = $("#report-hint");
@@ -1415,9 +1452,9 @@
     $('[data-out="size"]').textContent = S.size + "px";
     $('[data-out="leading"]').textContent = Number(S.leading).toFixed(1);
     $("#token-hint").textContent = t(TOKEN_HINT[S.visual]);
-    renderAgentList(); renderNotifyPerm(); renderChannels(); renderReportOpt();
+    renderAgentList(); renderNotifyPerm(); renderChannels(); renderReportOpt(); renderReplyOpt();
   }
-  /* 메신저 알림: 서버가 연결 상태만 알려 준다 (토큰·주소는 화면에 다시 오지 않음) */
+  /* 메신저 알림 목록 */
   const MSG = [
     { id: "telegram", name: "텔레그램", ph: "봇 토큰 (숫자:글자)", guide: ["텔레그램에서 @BotFather에게 /newbot 을 보내 봇을 만들어요.", "받은 토큰을 아래에 붙여 넣어요.", "내 봇에게 아무 말이나 한 번 보낸 뒤 '연결하기'를 눌러요."] },
     { id: "discord", name: "디스코드", ph: "https://discord.com/api/webhooks/…", guide: ["알림 받을 채널의 설정 → 연동 → Webhooks → 새 Webhook을 만들어요.", "'Copy Webhook URL'을 눌러 아래에 붙여 넣어요."] },
@@ -1425,23 +1462,63 @@
     { id: "kakao", name: "카카오톡", ph: "REST API 키 (32자리)", note: "카톡 '나와의 채팅'에 쌓여서 폰 알림이 안 울릴 수 있어요.",
       guide: ["developers.kakao.com 에서 내 애플리케이션을 만들어요.", () => t("카카오 로그인을 켜고 Redirect URI에 {origin}/oauth/kakao 를 등록, 동의항목 '카카오톡 메시지 전송'을 켜요.", { origin: location.origin }), "REST API 키와, 그 키 수정 화면의 '클라이언트 시크릿 → 카카오 로그인' 코드를 붙여 넣고 '카카오 로그인'을 눌러요.", "\"두레에서 열기\" 단추를 쓰려면 앱 설정 → 플랫폼 → Web 사이트 도메인에 휴대폰 연결 주소(https://….ts.net)를 등록해요."] },
   ];
+  const DC_BOT_GUIDE = ["discord.com/developers/applications 에서 New Application으로 앱을 만들어요.", "Bot 메뉴에서 Message Content Intent를 켜고 Reset Token으로 토큰을 복사해요.", "토큰을 아래에 붙여 넣고 '연결하기'를 눌러요. 그다음 봇을 내 서버에 추가하고 알림 받을 채널을 확인해요."];
   let kakaoKey = false;   // REST API 키를 저장했는지 (로그인 버튼을 보일지)
-  let msgState = null;
+  const guideBtn = (kind, primary = true) => REMOTE ? "" : `<button type="button" class="btn small${primary ? " primary" : ""}" data-guide="${kind}">${t("따라 하며 연결하기")}</button>`;
+  const okLine = (html) => `<p class="ch-ok">${ICON.check}${html}</p>`;
+  /* 디스코드: 웹후크(알림만) · 봇(답장까지) 두 가지 */
+  function dcWayBot(first) {
+    return `<div class="ch-way"><div class="ch-way-hd"><b>${t("답장까지 받기 (봇)")}</b>${first ? `<span class="ch-tag">${t("추천")}</span>` : ""}</div>
+      <p class="hint">${first ? t("알림에 답장하거나 허용·거부 단추를 눌러 일을 이어서 해요. 약 7분") : t("봇을 추가하면 알림은 봇이 보내고 웹후크는 쉬어요. 봇을 끊으면 다시 웹후크로 보내요.")}</p>
+      ${guideBtn("discord-bot")}
+      <ol class="ch-guide">${DC_BOT_GUIDE.map((g) => `<li>${esc(t(g))}</li>`).join("")}</ol>
+      <div class="key-row"><input type="password" data-dc-bot-input placeholder="${t("봇 토큰")}" aria-label="${t("디스코드 봇 토큰")}" autocomplete="off" spellcheck="false">
+      <button type="button" class="btn small" data-dc-bot-save>${t("연결하기")}</button></div></div>`;
+  }
+  function discordHtml(c) {
+    const dc = (replySt && replySt.discord) || {};
+    if (!dcBot.connected) {
+      if (dcBot.webhook) return `${okLine(t("웹후크로 알림만 받는 중이에요."))}<div class="share-row">
+        <button type="button" class="btn small" data-ch-test="discord">${t("시험으로 보내기")}</button>
+        <button type="button" class="btn small link danger" data-ch-off="discord">${t("연결 끊기")}</button></div>${dcWayBot(false)}`;
+      return `${dcWayBot(true)}<div class="ch-way"><div class="ch-way-hd"><b>${t("알림만 받기 (웹후크)")}</b></div><p class="hint">${t("채널에 알림만 와요. 약 3분")}</p>
+        ${guideBtn("discord-hook", false)}
+        <ol class="ch-guide">${c.guide.map((g) => `<li>${esc(t(g))}</li>`).join("")}</ol>
+        <div class="key-row"><input type="password" data-ch-input="discord" placeholder="${esc(t(c.ph))}" aria-label="${t("{name} Webhook URL", { name: t(c.name) })}" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn small" data-ch-save="discord">${t("연결하기")}</button></div></div>`;
+    }
+    const rows = [okLine(esc(t("봇 {name}", { name: dcBot.name || "" })))];
+    if (dcBot.verified) rows.push(okLine(esc(t("알림 채널 #{channel}", { channel: dcBot.channel || "" }))), okLine(t("내 계정 확인됨")));
+    else rows.push(`<p>${t("1. 봇을 알림 받을 서버에 추가해요.")}</p><a class="btn small" data-dc-invite href="${esc(dcBot.invite || "")}" target="_blank" rel="noopener noreferrer">${t("내 서버에 봇 추가")} ↗</a>`);
+    if (dc.code) rows.push(`<div class="dc-code" data-dc-code><p>${dcBot.verified ? "" : "2. "}${t("알림 받을 채널에 이 숫자를 보내 주세요.")}</p><p class="tg-code num">${esc(fmtCode(dc.code))}</p><p class="hint">${t("5분 안에, 한 번만 쓸 수 있어요. 숫자를 보낸 계정과 그 채널을 기억해요.")}</p></div>`);
+    else if (!dcBot.verified) rows.push(`<div class="dc-code" data-dc-code><p>${t("2. 알림 받을 채널을 확인해요.")}</p><button type="button" class="btn small" data-act="dc-verify">${t("채널 확인")}</button></div>`);
+    if (dc.error) rows.push(`<p class="hint ch-err">${esc(dc.error)}</p>`);
+    if (!dcBot.verified && dcBot.webhook) rows.push(`<p class="hint">${t("채널을 확인하기 전까지는 웹후크로 알림을 보내요.")}</p>`);
+    rows.push(`<div class="share-row">${dcBot.verified ? `<button type="button" class="btn small" data-ch-test="discord">${t("시험으로 보내기")}</button>
+      <button type="button" class="btn small link" data-act="dc-verify">${t("다른 채널로 바꾸기")}</button>` : ""}
+      <button type="button" class="btn small link danger" data-dc-bot-off>${t("봇 연결 끊기")}</button></div>`);
+    if (dcBot.verified && dcBot.webhook) rows.push(`<p class="hint">${t("웹후크는 쉬는 중이에요. 봇을 끊으면 다시 웹후크로 보내요.")} <button type="button" class="btn small link danger" data-ch-off="discord">${t("웹후크 끊기")}</button></p>`);
+    if (dcBot.verified && !S.notifyReply) rows.push(`<p class="hint">${t("알림에 답장하려면 아래 '메신저에서 답장으로 이어서 하기'를 켜 주세요.")}</p>`);
+    return rows.join("");
+  }
   async function renderChannels() {
     const ul = $("#channel-list");
     if (API && !REMOTE && !msgState) {   // 휴대폰에서는 메신저 설정을 묻지 않는다 (서버도 막음)
-      try { msgState = (await api("GET", "/api/notify")).channels; } catch (_) { msgState = {}; }
+      try { await loadNotify(); lastNotify = JSON.stringify([msgState, dcBot, replySt]); } catch (_) { msgState = {}; }
       try { kakaoKey = !!(await api("GET", "/api/secrets?names=msg:kakao-key")).have["msg:kakao-key"]; } catch (_) {}
+      poll();
     }
     const opened = new Set($$("#channel-list details[open]").map((d) => d.dataset.ch));
     ul.innerHTML = MSG.map((c) => {
       const on = !!(msgState && msgState[c.id]);
+      const pending = c.id === "discord" && !on && dcBot.connected;
       return `<li><details data-ch="${c.id}"${opened.has(c.id) ? " open" : ""}>
-        <summary><strong>${t(c.name)}</strong><span class="ch-state${on ? " on" : ""}">${on ? t("연결됨") : t("연결 안 됨")}</span></summary>
+        <summary><strong>${t(c.name)}</strong><span class="ch-state${on ? " on" : ""}">${on ? t("연결됨") : pending ? t("채널 확인 필요") : t("연결 안 됨")}</span></summary>
         <div class="ch-body">
-          ${!API ? `<p class="hint">${t("서버로 켰을 때 연결할 수 있어요.")}</p>` : on ? `<div class="share-row">
+          ${!API ? `<p class="hint">${t("서버로 켰을 때 연결할 수 있어요.")}</p>` : c.id === "discord" ? discordHtml(c) : on ? `<div class="share-row">
             <button type="button" class="btn small" data-ch-test="${c.id}">${t("시험으로 보내기")}</button>
             <button type="button" class="btn small link danger" data-ch-off="${c.id}">${t("연결 끊기")}</button></div>` : `
+            ${c.id === "telegram" ? guideBtn("telegram") : ""}
             <ol class="ch-guide">${c.guide.map((g) => `<li>${esc(typeof g === "function" ? g() : t(g))}</li>`).join("")}</ol>
             ${c.note ? `<p class="hint">${esc(t(c.note))}</p>` : ""}
             <div class="key-row"><input type="password" data-ch-input="${c.id}" placeholder="${esc(t(c.ph))}" aria-label="${c.id === "telegram" ? t("{name} 봇 토큰", { name: t(c.name) }) : c.id === "kakao" ? t("{name} REST API 키", { name: t(c.name) }) : t("{name} Webhook URL", { name: t(c.name) })}" autocomplete="off" spellcheck="false">
@@ -1451,8 +1528,33 @@
             ${c.id === "kakao" && kakaoKey ? `<button type="button" class="btn small primary" data-ch-login="kakao">${t("카카오 로그인")}</button><p class="hint">${t("로그인 창에서 동의한 뒤 이 화면으로 돌아오면 연결돼요.")}</p>` : ""}`}
         </div></details></li>`;
     }).join("");
+    renderReplyOpt();
+  }
+  /* 디스코드: 알림 받을 채널 확인 숫자. 봇은 답장을 받으려고 추가하는 것이라 답장 기능도 켠다 */
+  async function dcVerify() {
+    try { await api("POST", "/api/notify/discord/verify"); } catch (err) { toast(err.message); return; }
+    if (!S.notifyReply) { S.notifyReply = true; save(); syncSettingsForm(); toast(t("'메신저에서 답장으로 이어서 하기'를 켰어요.")); }
+    await refreshNotify();
   }
   $("#channel-list").addEventListener("click", async (e) => {
+    const gd = e.target.closest("[data-guide]");
+    if (gd) { startGuide(gd.dataset.guide); return; }
+    if (e.target.closest('[data-act="dc-verify"]')) { e.stopPropagation(); await dcVerify(); return; }
+    const dbs = e.target.closest("[data-dc-bot-save], [data-dc-bot-off]");
+    if (dbs) {
+      dbs.disabled = true;
+      try {
+        if (dbs.hasAttribute("data-dc-bot-save")) {
+          const input = $("[data-dc-bot-input]");
+          const value = input.value.trim(); input.value = "";   // 화면에 남기지 않는다
+          if (!value) { toast(t("값을 붙여 넣어 주세요.")); return; }
+          await api("PUT", "/api/notify/discord-bot", { value });
+          toast(t("디스코드 봇을 연결했어요. 이제 봇을 내 서버에 추가해 주세요."));
+        } else { await api("DELETE", "/api/notify/discord-bot"); toast(t("디스코드 봇 연결을 끊었어요.")); }
+      } catch (err) { toast(err.message); }
+      finally { dbs.disabled = false; lastNotify = ""; await refreshNotify(); }
+      return;
+    }
     const login = e.target.closest("[data-ch-login]");
     if (login) {
       try { const { url } = await api("GET", "/api/notify/kakao/login"); window.open(url, "_blank", "noopener"); toast(t("카카오 로그인 창을 열었어요. 동의한 뒤 돌아오세요.")); }
@@ -1470,16 +1572,16 @@
         if (!input.value.trim()) { toast(t("값을 붙여 넣어 주세요.")); return; }
         const sec = $(`[data-ch-secret="${id}"]`);
         const value = input.value.trim(), secret = sec ? sec.value.trim() : ""; input.value = ""; if (sec) sec.value = "";   // 화면에 남기지 않는다
-        msgState = (await api("PUT", `/api/notify/${id}`, secret ? { value, secret } : { value })).channels;
+        await api("PUT", `/api/notify/${id}`, secret ? { value, secret } : { value });
         if (id === "kakao") { kakaoKey = true; toast((isMac ? t("키를 키체인에 저장했어요. 이제 '카카오 로그인'을 눌러 주세요.") : t("키를 안전한 저장소에 저장했어요. 이제 '카카오 로그인'을 눌러 주세요."))); }
         else toast(t("{name}{eul} 연결했어요. '시험으로 보내기'로 확인해 보세요.", { name: t(name), eul: josa(name, "을", "를").slice(name.length) }));
       } else if (btn.dataset.chTest) { await api("POST", `/api/notify/${id}/test`); toast(t("{name}로 시험 알림을 보냈어요.", { name: t(name) })); }
-      else { msgState = (await api("DELETE", `/api/notify/${id}`)).channels; if (id === "kakao") kakaoKey = false; toast(t("{name} 연결을 끊었어요.", { name: t(name) })); }
-    } catch (err) { toast(err.message); msgState = null; }
-    finally { btn.disabled = false; renderChannels(); }
+      else { await api("DELETE", `/api/notify/${id}`); if (id === "kakao") kakaoKey = false; toast(t("{name} 연결을 끊었어요.", { name: t(name) })); }
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; lastNotify = ""; await refreshNotify(); }
   });
   // 카카오 로그인 창에서 돌아오면 연결 상태를 다시 읽는다
-  window.addEventListener("focus", () => { if (dSet.open) { msgState = null; renderChannels(); } });
+  window.addEventListener("focus", () => { if (dSet.open) refreshNotify(); });
   function renderNotifyPerm() {
     const np = "Notification" in window ? Notification.permission : "unsupported";
     $("#notify-perm").textContent = t({ granted: "다른 프로그램을 쓸 때도 알려 드려요.", denied: "브라우저에서 막혀 있어요. 주소창 왼쪽 자물쇠에서 알림을 허용해 주세요.", default: "", unsupported: "이 브라우저는 화면 밖 알림을 지원하지 않아요." }[np]);
@@ -1497,6 +1599,7 @@
   });
   $("#ask-notify").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch (_) {} renderNotifyPerm(); });
   dSet.addEventListener("click", async (e) => {
+    if (e.target.closest('[data-act="tg-verify"]')) { try { await api("POST", "/api/notify/telegram/verify"); } catch (err) { toast(err.message); } await refreshNotify(); return; }
     const ks = e.target.closest("[data-key-save]"), kd = e.target.closest("[data-key-del]");
     if (ks || kd) {
       if (!API) return toast(t("서버로 켰을 때 저장할 수 있어요. ./run.sh 로 켜 주세요."));
@@ -1738,6 +1841,53 @@
     // 처음 쓰는 사람에게만 한 번: 설정과 에이전트를 받고, 지난 대화가 돌아올 틈을 준 뒤 아무 대화도 없을 때
     if (!REMOTE) Promise.all([settingsReady, agentsLoaded]).then(() => setTimeout(() => { if (!S.tourDone && !state.panes.length) startTour(); }, 1200));
     if (REMOTE) setupPhone();
+  }
+
+  /* 메신저 연결 가이드: 사용 안내와 같은 카드로 한 단계씩. 바깥 앱에서 할 일은 가운데 카드, 두레 안에서 할 일은 그 칸을 짚는다 */
+  function startGuide(kind) {
+    if (!window.DureTour || !API || REMOTE) return;
+    const d = $(`#channel-list details[data-ch="${kind === "telegram" ? "telegram" : "discord"}"]`); if (d) d.open = true;
+    guideOn = kind;
+    const ext = (href, label) => `<a class="tour__ext" href="${href}" target="_blank" rel="noopener noreferrer">↗ ${label}</a>`;
+    const p = (x) => `<p>${x}</p>`, tip = (x) => `<p class="tour__tip">${x}</p>`, ol = (xs) => `<ol>${xs.map((x) => `<li>${x}</li>`).join("")}</ol>`;
+    const row = (sel) => () => $(sel)?.closest(".key-row");
+    const shown = (el) => !!el && el.getClientRects().length > 0;
+    const WAIT = t("연결되면 넘어가요");
+    const steps = kind === "telegram" ? [
+      { title: t("텔레그램으로 알림 받기"), body: p(t("일이 끝나거나 확인이 필요할 때 텔레그램으로 알려 줘요. 알림에 답장해서 이어서 일을 시킬 수도 있어요.")) + p(t("<b>준비물</b>: 휴대폰이나 컴퓨터의 텔레그램 앱 · 5분")), go: t("시작하기") },
+      { title: t("나만 쓰는 봇을 만들어요"), body: ext("https://t.me/BotFather", t("텔레그램에서 BotFather 열기")) + ol([t("<code>/newbot</code>을 보내요."), t("봇 이름을 정해요. 예: 내 두레"), t("사용자 이름을 정해요. 끝이 <code>bot</code>이어야 해요. 예: mydure_bot")]), go: t("만들었어요") },
+      { title: t("내 봇에게 먼저 말을 걸어요"), body: p(t("BotFather가 보낸 메시지의 <code>t.me/…bot</code> 링크를 눌러 내 봇을 열고 <b>시작</b>(Start)을 눌러요.")) + tip(t("두레가 알림을 보낼 대화방을 찾으려면 이 한 번이 꼭 필요해요.")), go: t("눌렀어요") },
+      { target: row('[data-ch-input="telegram"]'), until: () => !!(msgState && msgState.telegram), wait: WAIT,
+        title: t("토큰을 붙여 넣고 연결해요"), body: p(t("BotFather 메시지의 <b>토큰</b>(<code>숫자:글자</code>)을 복사해 여기에 붙여 넣고 <b>연결하기</b>를 눌러요.")) + tip(t("토큰은 봇의 열쇠예요. 다른 사람에게 보이지 않게 해 주세요. 두레는 컴퓨터의 안전한 저장소에만 넣어요.")) },
+      { target: '[data-ch-test="telegram"]', title: t("시험 알림을 받아 봐요"), body: p(t("<b>시험으로 보내기</b>를 누르고 텔레그램에 \"시험으로 보낸 알림이에요\"가 왔는지 봐요.")), go: t("왔어요") },
+      { target: () => shown($("#reply-tg")) ? $("#reply-tg") : $('[data-set="notifyReply"]')?.closest("label"), optional: true, wait: t("확인되면 넘어가요"),
+        until: () => !!(replySt && replySt.telegram && replySt.telegram.verified),
+        title: t("답장으로 이어서 하기 (선택)"), body: p(t("<b>메신저에서 답장으로 이어서 하기</b>를 켜고 <b>내 계정 확인</b>을 누른 뒤, 나온 6자리를 내 봇에게 보내요. 그 계정의 답장만 받아요.")) + tip(t("내가 쓴 부탁은 텔레그램 서버를 거쳐요. 위험한 일은 메신저에서 허용할 수 없어요.")) },
+      { title: t("연결 끝! 🎉"), body: () => `<p class="tour__ok">${t("✓ 텔레그램 연결됨")}${replySt?.telegram?.verified ? " · " + t("✓ 내 계정 확인됨") : ""}</p>` + p(t("이제 두레 알림이 텔레그램으로 와요. 알림에 <b>답장</b>하면 그 대화로 보내고, 확인 요청에는 <b>허용·거부</b> 단추가 붙어요.")), go: t("끝내기") },
+    ] : kind === "discord-hook" ? [
+      { title: t("디스코드로 알림 받기"), body: p(t("디스코드 채널 하나로 두레 알림이 와요. 답장으로 이어서 하려면 봇으로 연결해요.")) + p(t("<b>준비물</b>: 내가 관리하는 디스코드 서버 · 3분")) + tip(t("서버가 없으면 디스코드 왼쪽의 <b>＋</b> → <b>직접 만들기</b>로 하나 만들어요.")), go: t("시작하기") },
+      { title: t("채널에 웹후크를 만들어요"), body: ol([t("알림 받을 채널 이름 옆 <b>⚙ 채널 편집</b>"), t("<b>연동</b> → <b>웹후크</b> → <b>새 웹후크</b>"), t("이름을 \"두레\"로 바꾸면 알아보기 쉬워요.")]), go: t("만들었어요") },
+      { target: row('[data-ch-input="discord"]'), until: () => !!dcBot.webhook, wait: WAIT,
+        title: t("주소를 붙여 넣고 연결해요"), body: p(t("방금 만든 웹후크의 <b>웹후크 URL 복사</b>를 눌러 여기에 붙여 넣고 <b>연결하기</b>를 눌러요.")) + tip(t("이 주소를 아는 사람은 채널에 글을 올릴 수 있어요. 남에게 보이지 않게 해 주세요.")) },
+      { target: '[data-ch-test="discord"]', title: t("시험 알림을 받아 봐요"), body: p(t("<b>시험으로 보내기</b>를 누르고 채널에 알림이 왔는지 봐요.")), go: t("왔어요") },
+      { title: t("연결 끝! 🎉"), body: `<p class="tour__ok">${t("✓ 디스코드 연결됨")}</p>` + p(t("이제 두레 알림이 이 채널로 와요.")), go: t("끝내기") },
+    ] : [
+      { title: t("디스코드에서 답장까지 받기"), body: p(t("나만 쓰는 디스코드 봇을 만들어 내 서버에 추가해요. 알림에 답장하면 그 대화로 이어서 일을 시켜요.")) + p(t("<b>준비물</b>: 내가 관리하는 디스코드 서버 · 7분")) + tip(t("서버가 없으면 디스코드 왼쪽의 <b>＋</b> → <b>직접 만들기</b>로 하나 만들어요. 나만 있는 서버를 추천해요.")), go: t("시작하기") },
+      { title: t("앱을 만들어요"), body: ext("https://discord.com/developers/applications", t("디스코드 개발자 페이지 열기")) + ol([t("오른쪽 위 <b>New Application</b>"), t("이름을 정해요. 예: 내 두레"), t("약관에 동의하고 <b>Create</b>")]), go: t("만들었어요") },
+      { title: t("봇 설정에서 두 가지를 해요"), body: ol([t("왼쪽 <b>Bot</b> 메뉴를 열어요."), t("<b>Message Content Intent</b>를 켜고 <b>Save Changes</b>"), t("<b>Reset Token</b> → <b>Copy</b>로 토큰을 복사해요.")]) + tip(t("Message Content를 켜야 답장 글을 읽을 수 있어요. 토큰은 다시 볼 수 없으니 바로 붙여 넣어요.")), go: t("복사했어요") },
+      { target: row("[data-dc-bot-input]"), until: () => !!dcBot.connected, wait: WAIT,
+        title: t("토큰을 붙여 넣고 연결해요"), body: p(t("복사한 토큰을 여기에 붙여 넣고 <b>연결하기</b>를 눌러요.")) + tip(t("토큰은 봇의 열쇠예요. 두레는 컴퓨터의 안전한 저장소에만 넣어요.")) },
+      { target: "[data-dc-invite]", until: () => !!(dcBot.guilds || dcBot.verified), wait: t("추가되면 넘어가요"),
+        title: t("봇을 내 서버에 추가해요"), body: p(t("<b>내 서버에 봇 추가</b>를 누르면 디스코드가 열려요. 서버를 고르고 <b>승인</b>을 눌러요.")) + tip(t("봇이 받는 권한은 채널 보기 · 메시지 보내기 · 링크 첨부 · 지난 메시지 읽기뿐이에요.")) },
+      { target: "[data-dc-code]", until: () => !!dcBot.verified, wait: t("확인되면 넘어가요"),
+        onEnter: () => { if (!dcBot.verified && !(replySt && replySt.discord && replySt.discord.code)) dcVerify(); },
+        title: t("알림 받을 채널에 숫자를 보내요"), body: p(t("알림을 받고 싶은 채널에 이 6자리를 보내요. 두레는 <b>숫자를 보낸 계정</b>과 <b>그 채널</b>을 기억해요.")) + tip(t("그 계정의 답장만 받아요. 숫자는 5분 동안 한 번만 쓸 수 있어요.")) },
+      { title: t("연결 끝! 🎉"), body: () => `<p class="tour__ok">${esc(t("✓ 봇 연결됨 · ✓ #{channel} · ✓ 내 계정 확인됨", { channel: dcBot.channel || "" }))}</p>` + p(t("이제 알림이 이 채널로 와요. 알림에 <b>답장</b>하면 그 대화로 보내고, 확인 요청에는 <b>허용·거부</b> 단추가 붙어요."))
+          + (dcBot.webhook ? tip(t("웹후크는 쉬게 둬요. 봇을 끊으면 다시 웹후크로 보내요.")) : ""),
+        go: t("시험 알림 보내고 끝내기"), onGo: () => api("POST", "/api/notify/discord/test").then(() => toast(t("디스코드로 시험 알림을 보냈어요."))).catch((err) => toast(err.message)) },
+    ];
+    window.DureTour.start({ steps, stop: t("그만하기"), alive: () => dSet.open, onEnd: () => { guideOn = null; } });
+    refreshNotify();
   }
 
   /* 사용 안내 (web/tour.js) */

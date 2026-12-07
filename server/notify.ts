@@ -1,7 +1,8 @@
 // 메신저 알림 (텔레그램·디스코드·슬랙·카카오톡).
 // - 서버가 보낸다: 브라우저를 닫아도 "끝났어요"·"확인이 필요해요"가 간다
 // - 토큰·웹훅 주소는 키체인에만 (msg:<채널>). 화면에는 연결됐는지만
-// - 나가는 주소는 세 곳만 허용. 보내는 내용은 "끝났다는 사실"만 (대화 내용 없음)
+// - 나가는 주소는 정해 둔 곳만 허용. 보내는 내용은 "끝났다는 사실"만 (대화 내용 없음)
+// - 디스코드는 웹후크(알림만) 또는 봇(답장까지). 봇이 채널을 확인하면 알림은 봇으로만 보내고 웹후크는 쉰다
 import { randomBytes } from "node:crypto";
 import { deleteSecret, getSecret, hasSecret, setSecret } from "./secrets.ts";
 import { t } from "./i18n.ts";
@@ -27,12 +28,22 @@ export function checkValue(ch: Channel, v: string): string {
   return s;
 }
 
-/** 나가는 요청은 이 세 곳만 */
+/** 디스코드 봇 토큰: 글자.글자.글자 */
+export function checkBotToken(v: string): string {
+  const s = String(v ?? "").trim();
+  if (!/^[A-Za-z0-9_-]{18,40}\.[A-Za-z0-9_-]{4,12}\.[A-Za-z0-9_-]{20,80}$/.test(s)) throw new NotifyError(400, t("디스코드 봇 토큰 모양이 아니에요. 개발자 페이지의 Bot에서 Reset Token으로 받은 토큰을 붙여 넣어 주세요."));
+  return s;
+}
+/** 봇을 내 서버에 추가하는 링크: 채널 보기 · 메시지 보내기 · 링크 첨부 · 지난 메시지 읽기만 */
+export const DISCORD_PERMS = 1024 + 2048 + 16384 + 65536;
+export const discordInvite = (appId: string) => `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(appId)}&scope=bot&permissions=${DISCORD_PERMS}`;
+
+/** 나가는 요청은 정해 둔 곳만 */
 export function allowedUrl(u: string): boolean {
   try {
     const x = new URL(u);
     if (x.protocol !== "https:") return false;
-    return x.hostname === "api.telegram.org" || (x.hostname === "kauth.kakao.com" && x.pathname === "/oauth/token") || (x.hostname === "kapi.kakao.com" && x.pathname.startsWith("/v2/api/talk/memo/")) || ((x.hostname === "discord.com" || x.hostname === "discordapp.com") && x.pathname.startsWith("/api/webhooks/"))
+    return x.hostname === "api.telegram.org" || (x.hostname === "kauth.kakao.com" && x.pathname === "/oauth/token") || (x.hostname === "kapi.kakao.com" && x.pathname.startsWith("/v2/api/talk/memo/")) || ((x.hostname === "discord.com" || x.hostname === "discordapp.com") && x.pathname.startsWith("/api/webhooks/")) || (x.hostname === "discord.com" && x.pathname.startsWith("/api/v10/"))
       || (x.hostname === "hooks.slack.com" && x.pathname.startsWith("/services/"));
   } catch { return false; }
 }
@@ -44,11 +55,19 @@ export class Notifier {
   private fetchImpl: Fetch;
   constructor(pathEnv: string, fetchImpl?: Fetch) { this.pathEnv = pathEnv; this.fetchImpl = fetchImpl ?? (globalThis.fetch as unknown as Fetch); }
 
-  private async req(url: string, body?: unknown, method = "POST", opt: { form?: Record<string, string>; bearer?: string } = {}) {
+  /** 보낸 뒤 (답장으로 이어서 하기가 메시지 번호 ↔ 대화를 기억한다) */
+  onSent: ((ch: Channel, note: Note, res: any) => void)[] = [];
+  /** 텔레그램 알림에 더할 것 (허용·거부 단추, 위험 안내 한 줄) */
+  telegramExtra?: (note: Note) => TelegramExtra | undefined;
+  /** 디스코드 봇 알림에 더할 것 (같은 것, 디스코드 단추 모양) */
+  discordExtra?: (note: Note) => DiscordExtra | undefined;
+
+  private async req(url: string, body?: unknown, method = "POST", opt: { form?: Record<string, string>; bearer?: string; bot?: string; timeoutMs?: number } = {}) {
     if (!allowedUrl(url)) throw new NotifyError(400, t("허용되지 않은 주소예요."));
     const headers: Record<string, string> = opt.form ? { "content-type": "application/x-www-form-urlencoded;charset=utf-8" } : body ? { "content-type": "application/json" } : {};
     if (opt.bearer) headers.authorization = `Bearer ${opt.bearer}`;
-    const r = await this.fetchImpl(url, { method, headers, body: opt.form ? new URLSearchParams(opt.form).toString() : body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10_000) });
+    if (opt.bot) headers.authorization = `Bot ${opt.bot}`;
+    const r = await this.fetchImpl(url, { method, headers, body: opt.form ? new URLSearchParams(opt.form).toString() : body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(opt.timeoutMs ?? 10_000) });
     let j: any = null; try { j = await r.json(); } catch { /* 웹훅은 빈 답 */ }
     return { ok: r.ok, status: r.status, json: j };
   }
@@ -56,8 +75,49 @@ export class Notifier {
   async status(): Promise<Record<Channel, boolean>> {
     const out = {} as Record<Channel, boolean>;
     for (const ch of CHANNELS) out[ch] = ch === "kakao" ? await hasSecret("msg:kakao-refresh", this.pathEnv).catch(() => false)
+      : ch === "discord" ? await hasSecret("msg:discord", this.pathEnv).catch(() => false) || await this.discordBotReady()
       : await hasSecret(`msg:${ch}`, this.pathEnv).catch(() => false) && (ch !== "telegram" || await hasSecret("msg:telegram-chat", this.pathEnv).catch(() => false));
     return out;
+  }
+  /** 디스코드 봇이 알림 채널까지 확인했나 (그러면 알림은 봇으로) */
+  private async discordBotReady(): Promise<boolean> {
+    return await hasSecret("msg:discord-bot", this.pathEnv).catch(() => false) && await hasSecret("msg:discord-channel", this.pathEnv).catch(() => false);
+  }
+
+  // ---------- 디스코드 봇 (답장까지) ----------
+  /** 토큰을 확인해 넣는다. Message Content를 켜지 않았으면 넣지 않고 알려 준다 */
+  async connectDiscordBot(value: string): Promise<void> {
+    const v = checkBotToken(value);
+    const me = await this.req("https://discord.com/api/v10/users/@me", undefined, "GET", { bot: v }).catch(() => null);
+    if (!me || !me.ok || !me.json?.id) throw new NotifyError(400, t("디스코드가 이 토큰을 받지 않았어요. Reset Token으로 새 토큰을 받아 다시 붙여 넣어 주세요."));
+    const app = await this.req("https://discord.com/api/v10/applications/@me", undefined, "GET", { bot: v }).catch(() => null);
+    const flags = Number(app?.json?.flags) || 0;
+    if (!app?.ok || !(flags & ((1 << 18) | (1 << 19)))) throw new NotifyError(400, t("개발자 페이지의 Bot에서 Message Content Intent를 켜고 Save Changes를 누른 뒤 다시 연결해 주세요."));
+    for (const n of ["msg:discord-channel", "msg:discord-user", "msg:discord-channel-name"]) await deleteSecret(n, this.pathEnv);   // 새 봇이면 채널·계정은 다시 확인
+    await setSecret("msg:discord-bot", v, this.pathEnv);
+    await setSecret("msg:discord-bot-me", JSON.stringify({ id: String(app.json.id ?? me.json.id), name: String(me.json.username ?? "") }), this.pathEnv);
+  }
+  async disconnectDiscordBot(): Promise<void> {
+    for (const n of ["msg:discord-bot", "msg:discord-bot-me", "msg:discord-channel", "msg:discord-channel-name", "msg:discord-user"]) await deleteSecret(n, this.pathEnv);
+  }
+  /** 화면에 보일 것: 봇 이름 · 추가 링크 · 알림 채널 이름 (토큰은 돌려주지 않는다). guilds를 물으면 봇이 들어간 서버 수도 */
+  async discordBotInfo(guilds = false): Promise<{ connected: boolean; webhook: boolean; name?: string; invite?: string; channel?: string; verified?: boolean; guilds?: number }> {
+    const webhook = await hasSecret("msg:discord", this.pathEnv).catch(() => false);   // 웹후크(알림만)도 있는지
+    const raw = await getSecret("msg:discord-bot-me", this.pathEnv).catch(() => null);
+    if (!raw || !(await hasSecret("msg:discord-bot", this.pathEnv).catch(() => false))) return { connected: false, webhook };
+    let me: { id?: string; name?: string } = {}; try { me = JSON.parse(raw); } catch { /* 이름 없이 */ }
+    const out: Awaited<ReturnType<Notifier["discordBotInfo"]>> = { connected: true, webhook, name: me.name, invite: me.id ? discordInvite(me.id) : undefined,
+      verified: await this.discordBotReady() && await hasSecret("msg:discord-user", this.pathEnv).catch(() => false),
+      channel: (await getSecret("msg:discord-channel-name", this.pathEnv).catch(() => null)) ?? undefined };
+    if (guilds) { const r = await this.discord("GET", "/users/@me/guilds").catch(() => null); out.guilds = r?.ok && Array.isArray(r.json) ? r.json.length : 0; }
+    return out;
+  }
+  /** 디스코드 봇 API 한 번 (답장 받기 · 보내기). 토큰은 밖으로 내보내지 않는다 */
+  async discord(method: "GET" | "POST" | "PATCH", path: string, body?: unknown, timeoutMs = 10_000): Promise<{ ok: boolean; status: number; json: any }> {
+    if (!/^\/[A-Za-z0-9@/._-]{1,700}$/.test(path) || path.includes("..")) throw new NotifyError(400, t("허용되지 않은 주소예요."));
+    const key = await getSecret("msg:discord-bot", this.pathEnv);
+    if (!key) throw new NotifyError(400, t("{channel}가 연결돼 있지 않아요.", { channel: NAME("discord") }));
+    return this.req(`https://discord.com/api/v10${path}`, body, method, { bot: key, timeoutMs });
   }
 
   /** 연결: 값을 확인해 키체인에 넣는다. 텔레그램은 내 대화방 번호도 찾는다 (봇에게 먼저 말을 걸어야 함) */
@@ -84,23 +144,39 @@ export class Notifier {
 
   async disconnect(ch: Channel): Promise<void> {
     await deleteSecret(`msg:${ch}`, this.pathEnv);
-    if (ch === "telegram") await deleteSecret("msg:telegram-chat", this.pathEnv);
+    if (ch === "telegram") for (const n of ["msg:telegram-chat", "msg:telegram-user"]) await deleteSecret(n, this.pathEnv);
     if (ch === "kakao") for (const n of ["msg:kakao-key", "msg:kakao-secret", "msg:kakao-refresh", "msg:kakao-exp"]) await deleteSecret(n, this.pathEnv);
   }
 
   /** 한 채널로 보내기. 메신저마다 모양만 다르고 내용은 같다. 실패하면 이유를 던진다 */
   async send(ch: Channel, note: Note): Promise<void> {
     if (ch === "kakao") return this.sendKakao(note);
+    if (ch === "discord" && await this.discordBotReady()) {   // 봇이 확인한 채널로 (웹후크는 쉰다)
+      const chan = await getSecret("msg:discord-channel", this.pathEnv);
+      const r = await this.discord("POST", `/channels/${chan}/messages`, discordBody(note, this.discordExtra?.(note) ?? {}));
+      if (!r.ok) throw new NotifyError(502, t("{channel}로 보내지 못했어요 (응답 {status}).", { channel: NAME(ch), status: r.status }));
+      for (const f of this.onSent) f(ch, note, r.json);
+      return;
+    }
     const key = await getSecret(`msg:${ch}`, this.pathEnv);
     if (!key) throw new NotifyError(400, t("{channel}가 연결돼 있지 않아요.", { channel: NAME(ch) }));
     let r;
     if (ch === "telegram") {
       const chat = await getSecret("msg:telegram-chat", this.pathEnv);
       if (!chat) throw new NotifyError(400, t("텔레그램 대화방을 아직 찾지 못했어요. 봇에게 말을 건 뒤 다시 연결해 주세요."));
-      r = await this.req(`https://api.telegram.org/bot${key}/sendMessage`, { chat_id: chat, ...telegramBody(note) });
+      r = await this.req(`https://api.telegram.org/bot${key}/sendMessage`, { chat_id: chat, ...telegramBody(note, this.telegramExtra?.(note)) });
     } else if (ch === "discord") r = await this.req(key, discordBody(note));
     else r = await this.req(key, slackBody(note));
     if (!r.ok) throw new NotifyError(502, t("{channel}로 보내지 못했어요 (응답 {status}).", { channel: NAME(ch), status: r.status }));
+    for (const f of this.onSent) f(ch, note, r.json);
+  }
+
+  /** 텔레그램 봇 API 한 번 (답장 받기). 토큰은 밖으로 내보내지 않는다 */
+  async telegram(method: string, body: Record<string, unknown>, timeoutMs = 10_000): Promise<{ ok: boolean; status: number; json: any }> {
+    if (!/^[A-Za-z]{3,40}$/.test(method)) throw new NotifyError(400, t("허용되지 않은 주소예요."));
+    const key = await getSecret("msg:telegram", this.pathEnv);
+    if (!key) throw new NotifyError(400, t("{channel}가 연결돼 있지 않아요.", { channel: NAME("telegram") }));
+    return this.req(`https://api.telegram.org/bot${key}/${method}`, body, "POST", { timeoutMs });
   }
 
   // ---------- 카카오톡 나에게 보내기 ----------
@@ -171,7 +247,11 @@ export interface Note {
   url?: string;       // 휴대폰 연결이 켜져 있을 때만 (내 Tailscale 주소)
   summary?: string;   // "한 줄 요약 같이 보내기"를 켰을 때만
   report?: string;    // "알림에 보고서 링크 붙이기"를 켰을 때만 (휴대폰 연결 주소, 맨 아래 한 줄)
+  pane?: string;      // 어느 대화의 알림인지 (보내지 않음. 답장이 그 대화로 가게)
+  ask?: { id: string; level: string; title: string };   // 기다리는 확인이 하나일 때 (보내지 않음. 단추용)
 }
+export interface TelegramExtra { rows?: { text: string; callback_data: string }[][]; line?: string }
+export interface DiscordExtra { buttons?: { label: string; id: string; style: "ok" | "no" }[]; line?: string }
 const EMOJI: Record<NoteKind, string> = { waiting: "🟠", done: "🟢", error: "🔴", test: "🔵" };
 const COLOR: Record<NoteKind, number> = { waiting: 0xfdba7f, done: 0x3ba55d, error: 0xe5484d, test: 0x6f5bc4 };
 
@@ -185,14 +265,14 @@ export function took(ms: number): string {
   return m < 60 ? t("{m}분", { m }) : t("{h}시간 {m}분", { h: Math.floor(m / 60), m: m % 60 });
 }
 
-export function noteFor(kind: "waiting" | "done" | "error", f: { title: string; agent: string; folder: string; waiting?: number; ms?: number; url?: string; summary?: string; report?: string }): Note {
+export function noteFor(kind: "waiting" | "done" | "error", f: { title: string; agent: string; folder: string; waiting?: number; ms?: number; url?: string; summary?: string; report?: string; pane?: string; ask?: Note["ask"] }): Note {
   const items: [string, string][] = [[t("대화"), f.title || f.agent], [t("폴더"), folderName(f.folder)]];
   if (kind === "waiting") items.push([t("기다리는 확인"), t("{n}개", { n: f.waiting || 1 })]);
   if (kind === "done" && f.ms !== undefined) items.push([t("걸린 시간"), took(f.ms)]);
   items.push([t("에이전트"), f.agent]);
   const p = { agent: f.agent, ga: "가" };   // 조사는 따로 넘겨서 번역할 때 뺄 수 있게
   return {
-    kind, items, url: f.url, summary: kind === "error" ? undefined : f.summary, report: f.report,
+    kind, items, url: f.url, summary: kind === "error" ? undefined : f.summary, report: f.report, pane: f.pane, ask: kind === "waiting" ? f.ask : undefined,
     title: kind === "done" ? t("일을 끝냈어요") : kind === "waiting" ? t("확인이 필요해요") : t("문제가 생겼어요"),
     line: kind === "done" ? t("{agent}{ga} 일을 끝냈어요.", p) : kind === "waiting" ? t("{agent}{ga} 내 확인을 기다려요.", p) : t("자세한 내용은 두레에서 확인해 주세요."),
   };
@@ -264,20 +344,27 @@ export function slackBody(n: Note) {
 }
 
 const escMd = (s: string) => s.replace(/([\\*_~`|>\[\]()#-])/g, "\\$1");
-export function discordBody(n: Note) {
-  const desc = [escMd(n.line), ...(n.summary ? [escMd(SUM(n.summary))] : []), ...(n.url ? ["", `[${escMd(OPEN())} →](${n.url})`] : []), ...(n.report ? ["", `[${escMd(REPORT())}](${n.report})`] : [])].join("\n");
+/** 디스코드: 웹후크는 embed만, 봇(extra를 줌)은 "두레에서 열기"를 단추로 · 허용 · 거부 단추 */
+export function discordBody(n: Note, extra?: DiscordExtra) {
+  const bot = !!extra;
+  const desc = [escMd(n.line), ...(extra?.line ? [escMd(extra.line)] : []), ...(n.summary ? [escMd(SUM(n.summary))] : []), ...(n.url && !bot ? ["", `[${escMd(OPEN())} →](${n.url})`] : []), ...(n.report ? ["", `[${escMd(REPORT())}](${n.report})`] : [])].join("\n");
   return {
     allowed_mentions: { parse: [] },   // @everyone 같은 호출이 울리지 않게
     embeds: [{ title: n.title.slice(0, 256), description: desc.slice(0, 4000), color: COLOR[n.kind], ...(n.url ? { url: n.url } : {}),
       fields: n.items.slice(0, 25).map(([a, b]) => ({ name: a.slice(0, 256), value: (b || "-").slice(0, 1024), inline: true })), footer: { text: BRAND() } }],
+    ...(bot ? (() => {
+      const row = [...(extra.buttons ?? []).map((b) => ({ type: 2, style: b.style === "ok" ? 3 : 4, label: b.label.slice(0, 80), custom_id: b.id })), ...(n.url ? [{ type: 2, style: 5, label: OPEN(), url: n.url }] : [])];
+      return row.length ? { components: [{ type: 1, components: row }] } : {};
+    })() : {}),
   };
 }
 
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export function telegramBody(n: Note) {
-  const text = [`<b>${EMOJI[n.kind]} ${escHtml(n.title)}</b>`, escHtml(n.line), ...(n.summary ? [`<i>${escHtml(SUM(n.summary))}</i>`] : []), "",
+export function telegramBody(n: Note, extra?: TelegramExtra) {
+  const text = [`<b>${EMOJI[n.kind]} ${escHtml(n.title)}</b>`, escHtml(n.line), ...(extra?.line ? [escHtml(extra.line)] : []), ...(n.summary ? [`<i>${escHtml(SUM(n.summary))}</i>`] : []), "",
     ...n.items.map(([a, b]) => `<b>${escHtml(a)}</b> ${escHtml(b)}`), ...(n.report ? ["", `<a href="${escHtml(n.report)}">${escHtml(REPORT())}</a>`] : [])].join("\n");
-  return { text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true, ...(n.url ? { reply_markup: { inline_keyboard: [[{ text: OPEN(), url: n.url }]] } } : {}) };
+  const rows: unknown[][] = [...(extra?.rows ?? []), ...(n.url ? [[{ text: OPEN(), url: n.url }]] : [])];
+  return { text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true, ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}) };
 }
 
 /** 카카오 기본 텍스트 템플릿: 글 200자 + 단추 하나. 단추 주소의 도메인은 카카오 앱의 "웹 도메인"에 등록돼 있어야 열린다 */

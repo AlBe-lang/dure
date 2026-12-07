@@ -60,6 +60,7 @@ interface Session {
   queue: { text: string; hidden?: boolean }[];   // 같은 폴더를 다른 창이 쓰는 중이라 줄 선 말
   seen: Record<string, number>;         // 묶음의 다른 창 기록을 어디까지 알려 줬는지
   viaPhone: Set<string>;                // 휴대폰에서 답한 권한 질문 (기록에 "휴대폰에서"로 남김)
+  viaMsg?: Set<string>;                 // 메신저에서 답한 권한 질문 (기록에 "메신저에서"로 남김)
   lastRole?: string;                    // 마지막으로 알려 준 역할 (바뀔 때만 다시 알림)
 }
 
@@ -110,6 +111,8 @@ export class Sessions {
   linkBase?: () => string | undefined;
   /** 같은 종류의 메신저 알림은 1분에 한 번 (그 사이 것은 모아서) */
   private gather = new Gather((n) => { void this.notifier?.broadcast(n).catch(() => 0); });
+  /** 시험용: 같은 종류 알림을 모으는 간격 */
+  notifyGap(ms: number) { this.gather.close(); this.gather = new Gather((n) => { void this.notifier?.broadcast(n).catch(() => 0); }, ms); }
   private homeDir: string;
   private pathEnv: string;
   private store: Store | null;
@@ -475,6 +478,7 @@ export class Sessions {
       if (e.type === "status" && e.status === "waiting") return;
       if (e.type === "status" && e.status === "done" && sess.asked.size) return this.record(sess, { type: "status", status: "waiting" });
       if (e.type === "permission-done" && sess.viaPhone.delete(e.id)) return this.record(sess, { ...e, via: "phone" });
+      if (e.type === "permission-done" && sess.viaMsg?.delete(e.id)) return this.record(sess, { ...e, via: "messenger" });
       this.record(sess, e);
     });
     adapter.start({
@@ -556,7 +560,36 @@ export class Sessions {
       url: base ? `${base}/#pane=${encodeURIComponent(s.paneId)}` : undefined,
       summary: set.notifySummary === true ? lastSaid(s.log) : undefined,   // 대화 내용이라 켠 사람만
       report: base && set.notifyReport === true ? reportLink(base, s.paneId, s.log) : undefined,
+      pane: s.paneId,
+      ask: s.asked.size === 1 ? [...s.asked].map(([id, c]) => ({ id, level: c.level, title: c.title }))[0] : undefined,
     }));
+  }
+
+  /* ---------- 메신저에서 (알림에 답장): 이미 열린 대화에 부탁 · 보통/주의 권한 답만. 휴대폰보다 좁다 ---------- */
+  paneTitle(paneId: string): string | undefined {
+    const s = this.map.get(paneId);
+    return s ? s.title || KNOWN_AGENTS.find((k) => k.id === s.agent)?.name || s.agent : undefined;
+  }
+  /** 부탁 보내기. 못 보내면 그 이유 */
+  async fromMessenger(paneId: string, text: string): Promise<string | null> {
+    const s = this.map.get(paneId);
+    if (!s) return t("이 대화는 닫혔어요. 두레에서 새로 시작해 주세요.");
+    const body = text.replace(/\u0000/g, "").slice(0, 4000).trim();
+    if (!body) return null;
+    this.record(s, { type: "you", text: body, via: "messenger" });
+    await this.deliver(s, body);
+    return null;
+  }
+  /** 권한 답. 위험한 일·"항상 허용"은 메신저에서 할 수 없다 */
+  answerFromMessenger(paneId: string, permId: string, allow: boolean): "ok" | "danger" | "gone" {
+    const s = this.map.get(paneId);
+    const c = s?.asked.get(permId);
+    if (!s || !c || !s.adapter?.running) return "gone";
+    if (allow && c.level === "danger") return "danger";
+    s.asked.delete(permId);
+    (s.viaMsg ??= new Set()).add(permId);
+    s.adapter.answerPermission(permId, allow);
+    return "ok";
   }
 
   /** 디스크 저장은 0.5초에 한 번만 (글이 흘러올 때마다 쓰지 않게) */

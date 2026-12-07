@@ -82,6 +82,8 @@ Agents write only a short spec, and the screen draws progress steps, bar charts,
 
 When a task finishes or needs your confirmation, you get a desktop notification. If you like, you can also receive it on **Telegram, Discord, Slack, or KakaoTalk**. Messenger alerts carry only the fact that something finished, never the conversation itself.
 
+Connect Telegram or a Discord bot and you can **reply to an alert to keep the work going**. Confirmation requests come with Allow / Deny buttons. Only your own account's replies are accepted, and risky actions can't be allowed from the messenger. **Connect step by step** in Settings → Notifications walks you through it.
+
 ### Pick up where you left off
 
 Open conversations and project setups are saved. When you restart, conversations come back as "resting", and sending a message continues the previous conversation.

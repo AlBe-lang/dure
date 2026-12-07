@@ -909,3 +909,24 @@ select { border-radius: var(--r-ctl); background-color: var(--field); box-shadow
 .rp-dot.caution { background: #e0874a; }
 .rp-dot.danger { background: #d0435b; }
 .rp-go { width: 100%; }
+
+/* 텔레그램 내 계정 확인 (답장으로 이어서 하기) */
+.reply-tg { display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 14px; background: var(--well); margin-top: 4px; }
+.reply-tg p { margin: 0; }
+.reply-tg .ch-ok { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.reply-tg .ch-ok svg { width: 16px; height: 16px; flex: none; }
+.tg-code { font: 700 26px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .12em; }
+/* 디스코드: 웹후크(알림만) · 봇(답장까지) */
+.ch-way { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; border-radius: 14px; background: var(--well); }
+.ch-way > * { margin: 0; }
+.ch-way .key-row { justify-self: stretch; }
+.ch-way-hd { display: flex; gap: 8px; align-items: center; justify-content: space-between; justify-self: stretch; }
+.ch-tag { font-size: 12px; font-weight: 700; padding: 0 10px; line-height: 22px; border-radius: 10px; background: color-mix(in srgb, var(--pri-bg) 20%, transparent); }
+.ch-body > .ch-ok { display: flex; gap: 6px; align-items: center; font-weight: 600; margin: 0; }
+.ch-body > .ch-ok svg { width: 16px; height: 16px; flex: none; }
+.ch-body > p { margin: 0; }
+.ch-body > a.btn { justify-self: start; text-decoration: none; }
+.dc-code { display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 14px; background: var(--well); }
+.dc-code p { margin: 0; }
+.ch-err { color: var(--negative); }
+.ch-body > [data-guide] { justify-self: start; }

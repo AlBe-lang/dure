@@ -10,6 +10,7 @@ import { handleApi, type ApiContext } from "./api.ts";
 import { rootNameFor, Store } from "./store.ts";
 import { Sessions } from "./sessions.ts";
 import { Notifier } from "./notify.ts";
+import { DiscordReplies, TelegramReplies, type ReplyHost, type Sock } from "./reply.ts";
 import { setServerLang, t } from "./i18n.ts";
 import { defaultDataDir } from "./migrate.ts";
 import { DEVICE_COOKIE, deviceCookie, findTailscale, Phone, PhoneError, serveOff, serveOn, tsRunner, tsState, waitCert, type FetchLike, type TsRun, type TsState } from "./phone.ts";
@@ -44,6 +45,9 @@ export interface ServerOptions {
   fetchImpl?: ConstructorParameters<typeof Notifier>[1];   // 시험용: 메신저로 실제로 보내지 않고 요청만 받는다
   editorAppDirs?: string[];   // 시험용: 맥 앱을 찾을 폴더
   launchEditor?: ApiContext["launchEditor"];   // 시험용: 편집기를 실제로 띄우지 않음
+  replyWaitSec?: number;      // 시험용: 텔레그램 새 메시지를 기다리는 초 (기본 25)
+  discordSocket?: (url: string) => Sock;   // 시험용: 가짜 디스코드 게이트웨이
+  notifyGapMs?: number;       // 시험용: 같은 종류 메신저 알림을 모으는 간격 (기본 1분)
   phonePort?: number;         // 휴대폰 입구 포트 (기본 8796, 시험은 0)
   tailscale?: TsRun | null;   // 시험용: 가짜 tailscale 명령 (null = 없음)
   pushFetch?: FetchLike;   // 시험용: 웹 푸시를 실제로 보내지 않음
@@ -99,8 +103,19 @@ export function startServer(opts: ServerOptions): Promise<Running> {
     launchEditor: opts.launchEditor,
   };
   const sessions = new Sessions(homeDir, api.pathEnv, api.store, api.notifier);
+  if (opts.notifyGapMs !== undefined) sessions.notifyGap(opts.notifyGapMs);
   const phone = new Phone(api.store.dir, { fetchImpl: opts.pushFetch });
   sessions.linkBase = () => (remote ? `https://${remote.st.dnsName}` : undefined);   // 휴대폰 연결이 켜져 있을 때만 메신저에 "두레에서 열기"
+  const replyHost: ReplyHost = {
+    enabled: async () => (await api.store.loadSettings()).notifyReply === true,
+    send: (paneId, text) => sessions.fromMessenger(paneId, text),
+    answer: (paneId, permId, allow) => sessions.answerFromMessenger(paneId, permId, allow),
+    title: (paneId) => sessions.paneTitle(paneId),
+  };
+  api.replies = {
+    telegram: new TelegramReplies(api.notifier, api.pathEnv, api.store.dir, replyHost, { waitSec: opts.replyWaitSec }),
+    discord: new DiscordReplies(api.notifier, api.pathEnv, api.store.dir, replyHost, { open: opts.discordSocket }),
+  };
   sessions.onWaiting = (n, name) => { void phone.notify(t("두레"), t("확인 필요 {n}개, {name}", { n, name })).catch(() => 0); };
   // 브라우저 화면은 쿠키로, VS Code 확장처럼 브라우저가 아닌 곳은 "Authorization: Bearer 표"로 들어온다.
   // 표는 켤 때마다 새로 만들고, 나만 읽을 수 있는 접속 파일(connect.json, 600)에만 적는다
@@ -285,7 +300,8 @@ export function startServer(opts: ServerOptions): Promise<Running> {
   const connectFile = join(api.store.dir, "connect.json");
   const restored = api.store.loadSettings().then((s) => { setServerLang(s.lang || "ko"); api.store.rootName = rootNameFor(s.lang); })
     .then(() => sessions.restore())   // 지난번에 열어 둔 창을 "쉬는 중"으로 되살린다
-    .then(async () => { if (await phone.isOn()) await phoneOn().catch(() => {}); });   // 휴대폰 연결을 켜 두었으면 다시 연다 (Tailscale이 안 되면 꺼진 채로)
+    .then(async () => { if (await phone.isOn()) await phoneOn().catch(() => {}); })   // 휴대폰 연결을 켜 두었으면 다시 연다 (Tailscale이 안 되면 꺼진 채로)
+    .then(() => { void api.replies?.telegram.sync().catch(() => {}); void api.replies?.discord.sync().catch(() => {}); });   // 답장으로 이어서 하기를 켜 두었으면 다시 가져오기 시작
   return restored.then(() => new Promise((ok, fail) => {
     server.once("error", fail);
     server.listen(opts.port, "127.0.0.1", () => {
@@ -300,6 +316,7 @@ export function startServer(opts: ServerOptions): Promise<Running> {
         url: `http://127.0.0.1:${port}/?t=${opts.token}`,
         sessions,
         close: async () => {
+          api.replies?.telegram.stop(); api.replies?.discord.stop();   // 메신저 답장 받기를 멈춘다
           await sessions.closeAll();   // 에이전트 프로세스를 남기지 않는다
           await phoneOff(true);        // 휴대폰 입구를 닫고 Tailscale serve도 끈다 (다음에 켜면 되살림)
           try { if (JSON.parse(await readFile(connectFile, "utf8")).token === opts.token) await rm(connectFile); } catch { /* 없거나 다른 두레의 것 */ }
