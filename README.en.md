@@ -5,8 +5,8 @@
 <h1 align="center">Dure</h1>
 
 <p align="center">
-  <b>All your AI coding agents on one screen, working together.</b><br>
-  Run Claude Code, Codex, and Gemini side by side without a terminal, group them into one project, and let them hand work to each other. A workspace that runs only on your own computer.
+  <b>An AI coding app for non-coders. Build websites and apps by asking AI in plain words.</b><br>
+  Use Claude Code, Codex, and Gemini in a friendly screen instead of a terminal. One agent builds, another reviews, and risky actions are explained in plain language first. Free, and it runs only on your own computer.
 </p>
 
 <p align="center">
@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="https://albe-lang.github.io/dure/">Website</a> ·
+  <a href="#new-to-this">New to this?</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#features">Features</a> ·
   <a href="#how-to-use">How to use</a> ·
@@ -39,12 +40,18 @@
 
 ## What is Dure?
 
+Dure is for
+
+- People who have something to build but never learned to code
+- People who tried an AI coding tool and got stuck in the terminal
+- Developers who want several agents side by side on one screen
+
 **Dure** (두레) is an old Korean village custom where neighbors gathered to work each other's fields in turn. This app works the same way: several AI agents and one person share a single job, and the important decisions are always made by the person.
 
 Using agents in a terminal often looks like this:
 
 - Walls of text make it hard to tell what is actually happening.
-- When an agent asks "May I run this command?", it is hard to judge.
+- When an agent asks whether it may run a command, it is hard to judge.
 - Running several agents at once means a mess of windows.
 - For long tasks, you keep checking back to see whether they are done.
 
@@ -93,6 +100,47 @@ Open conversations and project setups are saved. When you restart, conversations
 A sunset glass design. Follow your system setting or choose yourself, and adjust text size and colors.
 
 <img src="docs/images/project-dark.png" alt="Dark mode" width="900">
+
+## New to this?
+
+You don't need to know how to code. Follow these four steps once, and everything after that happens in your browser.
+
+**1. Open a terminal**
+
+- Mac: press `⌘ + Space`, type Terminal, press Enter
+- Windows: open Start, type PowerShell, press Enter
+
+Paste each command below into that window and press Enter.
+
+**2. Install Node.js**
+
+Download the version marked LTS (24 or later) from [nodejs.org](https://nodejs.org) and install it like any other app. Then close the terminal and open it again.
+
+**3. Install one AI tool and sign in**
+
+Pick the one that matches the subscription you already have.
+
+| If you have | Install | Sign in |
+|---|---|---|
+| Claude Pro · Max | The one-line command in the [official guide](https://code.claude.com/docs/en/setup) | Type `claude` and follow the steps |
+| ChatGPT Plus · Pro | `npm install -g @openai/codex` | Type `codex` and choose Sign in with ChatGPT |
+
+Close the terminal and open it again afterwards. For other agents, see the [table below](#supported-agents).
+
+**4. Install and start Dure**
+
+```sh
+npm install -g dure-agents
+dure
+```
+
+When Dure opens in your browser, you're done. Next time, just type `dure`.
+
+**If you get stuck**
+
+- On a Mac, if you see `EACCES` or permission denied, run the same command again with `sudo ` in front and type your computer password. It is normal that the password doesn't show while you type.
+- On Windows, if you see red text saying scripts cannot be run, open Command Prompt instead of PowerShell and try the same command.
+- Still stuck? Post a screenshot in [Issues](https://github.com/AlBe-lang/dure/issues) and I'll help.
 
 ## Getting started
 
@@ -191,3 +239,7 @@ Opening `web/index.html` as a file without the server shows the same screen with
 ## License
 
 [MIT](LICENSE)
+
+---
+
+⭐ If Dure helps you, a star means a lot. It is a one-person project.
