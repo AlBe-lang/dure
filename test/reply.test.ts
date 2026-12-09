@@ -156,8 +156,10 @@ describe("텔레그램 답장으로 이어서 하기", () => {
     const { code } = (await call("POST", "/api/notify/telegram/verify")).json;
     const wrong = code === "123456" ? "654321" : "123456";
     for (let i = 0; i < 5; i++) msg(STRANGER, wrong);
-    await new Promise((r) => setTimeout(r, 300));
-    assert.equal((await call("GET", "/api/notify")).json.reply.telegram.code, null);
+    // 느린 컴퓨터(윈도우 CI)에서는 다섯 개를 다 읽는 데 300ms가 넘게 걸린다
+    const codeNow = async () => (await call("GET", "/api/notify")).json.reply.telegram.code;
+    for (const t = Date.now(); Date.now() - t < 5000 && (await codeNow()) !== null;) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await codeNow(), null);
     msg(STRANGER, code);
     await new Promise((r) => setTimeout(r, 200));
     assert.ok(!said().some((s) => String(s.body.chat_id) === String(CHAT) && /연결됐어요/.test(s.body.text) && sent.indexOf(s) > sent.length - 5), "버린 숫자로는 연결 안 됨");
