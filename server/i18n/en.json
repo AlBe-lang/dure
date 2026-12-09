@@ -262,5 +262,11 @@
  "✅ 두레와 연결됐어요. 이제 이 채널로 알림을 보내요. 알림에 답장하면 그 대화로 보내요.": "✅ Connected to Dure. Alerts will now come to this channel. Reply to an alert to send it to that chat.",
  "먼저 디스코드 봇을 연결해 주세요.": "Connect the Discord bot first.",
  "디스코드 봇 토큰 모양이 아니에요. 개발자 페이지의 Bot에서 Reset Token으로 받은 토큰을 붙여 넣어 주세요.": "That doesn't look like a Discord bot token. Paste the token from Reset Token under Bot in the Developer Portal.",
- "디스코드가 이 토큰을 받지 않았어요. Reset Token으로 새 토큰을 받아 다시 붙여 넣어 주세요.": "Discord didn't accept this token. Get a new one with Reset Token and paste it again."
+ "디스코드가 이 토큰을 받지 않았어요. Reset Token으로 새 토큰을 받아 다시 붙여 넣어 주세요.": "Discord didn't accept this token. Get a new one with Reset Token and paste it again.",
+ "없는 항목이에요.": "No such item.",
+ "이 도구는 두레에서 설치할 수 없어요.": "This tool can't be installed from Dure.",
+ "npm을 찾지 못했어요.": "Couldn't find npm.",
+ "이 도구는 처음 켤 때 로그인해요.": "This tool asks you to sign in the first time you open it.",
+ "먼저 설치해 주세요.": "Please install it first.",
+ "로그인 창을 열지 못했어요. 터미널에서 직접 실행해 주세요.": "Couldn't open the sign-in window. Please run it yourself in a terminal."
 }

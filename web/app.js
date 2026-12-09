@@ -12,6 +12,7 @@
     theme: "system", font: "system", size: 14, leading: 1.55, density: "cozy", cAccent: "#1f1c2e",
     visual: "diagram", when: "auto", reduceMotion: false, agentColors: {}, agentAuth: {}, agentPerm: {}, customAgents: [],
     tourDone: false,   // 처음 켰을 때 사용 안내를 봤는지
+    setupDone: false,  // 처음 켰을 때 시작 도우미(AI 준비)를 봤는지
     notifyDone: true, notifyWait: true, notifySound: false, notifyWhen: "away", notifyContent: "fact", notifySummary: false, notifyReport: false, notifyReply: false, channels: {},
     layout: { groups: [], pg: {} },
     rules: M.rules,   // 모든 에이전트에게 하는 말 (새로 여는 창부터)   // 묶음 구성 (어떤 창이 어떤 묶음인지). 서버로 켰을 때만 씀
@@ -1841,7 +1842,11 @@
     }).catch(() => {}));
     const agentsLoaded = loadAgents().then(render); loadEditors().then(render); connect();
     // 처음 쓰는 사람에게만 한 번: 설정과 에이전트를 받고, 지난 대화가 돌아올 틈을 준 뒤 아무 대화도 없을 때
-    if (!REMOTE) Promise.all([settingsReady, agentsLoaded]).then(() => setTimeout(() => { if (!S.tourDone && !state.panes.length) startTour(); }, 1200));
+    if (!REMOTE) Promise.all([settingsReady, agentsLoaded]).then(() => setTimeout(async () => {
+      if (state.panes.length) return;
+      if (!S.setupDone && await startSetup(true)) return;   // 준비된 AI가 없으면 시작 도우미부터 (끝나면 사용 안내로 이어짐)
+      if (!S.tourDone) startTour();
+    }, 1200));
     if (REMOTE) setupPhone();
   }
 
@@ -1901,4 +1906,109 @@
     });
   }
   $("#tour-again")?.addEventListener("click", () => { dSet.close(); go("home"); setTimeout(startTour, 200); });
+
+  /* 시작 도우미: AI 도구 설치 · 로그인 창 띄우기. 서버는 정해 둔 공식 명령만 실행한다 */
+  const dSetup = $("#dlg-setup");
+  const SU_INFO = {
+    claude: { plan: "Claude Pro · Max 구독", maker: "Anthropic", account: "Claude" },
+    codex: { plan: "ChatGPT Plus · Pro 구독", maker: "OpenAI", account: "ChatGPT" },
+    antigravity: { plan: "구글 계정" },
+  };
+  let suItems = [], suView = { v: "list" }, suTimer = 0;
+  const suName = (id) => agents().find((a) => a.id === id)?.name || id;
+  const suReady = (it) => it.installed && it.loggedIn !== false;
+  async function suLoad() { suItems = (await api("GET", "/api/setup")).items; }
+  const suRow = (it, acts) => `<li><div class="who">${avatar(it.id, "sm")}<div><span class="name">${esc(suName(it.id))}</span><small>${t(SU_INFO[it.id]?.plan || "")}</small></div></div><div class="acts">${acts}</div>${it.job?.state === "failed" && it.job.tail ? `<pre>${esc(it.job.tail)}</pre>` : ""}</li>`;
+  const suSpin = (label) => `<span class="su-pill wait"><span class="su-spin"></span>${label}</span>`;
+  function suActs(it) {
+    if (it.job?.state === "running") return suSpin(t("설치하는 중"));
+    if (suReady(it)) return `<span class="su-pill ok">✓ ${t("준비됐어요")}</span>`;
+    if (it.installed) return `<span class="su-pill warn">${t("로그인 필요")}</span><button type="button" class="btn small primary" data-su-login="${it.id}">${t("로그인하기")}</button>`;
+    if (it.job?.state === "failed") return `<span class="su-pill warn">${t("설치하지 못했어요")}</span><button type="button" class="btn small" data-su-ask="${it.id}">${t("다시 시도")}</button>`;
+    if (it.installCmd) return `<button type="button" class="btn small primary" data-su-ask="${it.id}">${t("설치하기")}</button>`;
+    if (it.page) return `<a class="btn small" href="${esc(it.page)}" target="_blank" rel="noopener noreferrer">${t("받는 곳 열기")} ↗</a>`;
+    return "";
+  }
+  const suHead = (n, title) => `<p class="su-step">${t("시작 준비 {n}/3", { n })}</p><h2>${title}</h2>`;
+  function suRender() {
+    const v = suView, it = suItems.find((x) => x.id === v.id);
+    let h = "";
+    if (v.v === "confirm" && it) {
+      const info = SU_INFO[it.id] || {};
+      h = suHead(1, t("{name}를 설치할까요?", { name: esc(suName(it.id)) })) + `
+        <div class="b-perm"><p class="perm-note">${t("주의 · 프로그램 설치")}</p>
+        <p><strong>${t("{maker} 공식 방법으로 설치해요", { maker: info.maker || "" })}</strong></p>
+        <p class="su-muted">${t("1~2분 걸려요. 설치가 끝나면 로그인 창을 띄워 드릴게요.")}</p>
+        <p class="su-muted">${t("실제로 실행할 명령")} <code>${esc(it.installCmd)}</code></p>
+        <p class="su-muted">${t("두레는 정해 둔 공식 설치 명령만 실행해요. 다른 명령은 이 버튼으로 실행할 수 없어요.")}</p></div>
+        <div class="dlg-foot"><button type="button" class="btn" data-su-go="list">${t("취소")}</button><button type="button" class="btn primary" data-su-install="${it.id}">${t("설치")}</button></div>`;
+    } else if (v.v === "wait" && it) {
+      h = suHead(2, t("열린 창에서 로그인해 주세요")) + `
+        <p>${t("{name} 로그인 창을 열었어요. 브라우저에서 {account} 계정으로 로그인하면 돼요.", { name: esc(suName(it.id)), account: SU_INFO[it.id]?.account || "" })}</p>
+        <ul class="su-ag">${suRow(it, suReady(it) ? `<span class="su-pill ok">✓ ${t("준비됐어요")}</span>` : suSpin(t("로그인 기다리는 중")))}</ul>
+        <p class="su-muted">${t("로그인이 끝나면 여기에 저절로 ✓가 떠요.")} <button type="button" class="link-btn" data-su-login="${it.id}">${t("창이 안 보이면 다시 열기")}</button></p>
+        <div class="dlg-foot"><button type="button" class="btn" data-su-go="list">${t("뒤로")}</button></div>`;
+    } else if (v.v === "ready" && it) {
+      h = suHead(3, t("준비됐어요")) + `
+        <ul class="su-ag">${suRow(it, `<span class="su-pill ok">✓ ${t("준비됐어요")}</span>`)}</ul>
+        <p>${t("이제 첫 대화를 시작해 볼까요? 다음부터는 사용 안내가 이어서 짚어 줘요.")}</p>
+        <div class="dlg-foot"><button type="button" class="btn primary" data-su-done>${t("첫 대화 시작")}</button></div>`;
+    } else {
+      const ready = suItems.find(suReady);
+      h = suHead(1, t("일을 맡길 AI를 준비해요")) + `
+        <p>${t("쓰고 있는 유료 구독에 맞는 걸 하나만 준비하면 돼요.")}</p>
+        <ul class="su-ag">${suItems.map((x) => suRow(x, suActs(x))).join("")}</ul>
+        <p class="su-muted">${t("어떤 걸 골라야 할지 모르겠다면 Claude Code를 추천해요.")}</p>
+        <div class="dlg-foot"><button type="button" class="btn" data-su-later>${t("나중에")}</button>${ready ? `<button type="button" class="btn primary" data-su-ready="${ready.id}">${t("다음")}</button>` : ""}</div>`;
+    }
+    dSetup.querySelector("#setup-body").innerHTML = h;
+  }
+  async function suTick() {
+    try { await suLoad(); } catch (_) { return; }
+    const v = suView, it = suItems.find((x) => x.id === v.id);
+    if (v.v === "list" && v.after && it && it.job?.state !== "running") {   // 방금 설치가 끝남: 로그인이 필요하면 창을 띄운다
+      suView = { v: "list" };
+      if (it.installed && it.loggedIn === false) return suLogin(it.id);
+      if (suReady(it)) suView = { v: "ready", id: it.id };
+    } else if (v.v === "wait" && it && suReady(it)) suView = { v: "ready", id: it.id };
+    suRender();
+  }
+  async function suLogin(id) {
+    try { await api("POST", "/api/setup/login", { id }); suView = { v: "wait", id }; }
+    catch (e) { toast(e.message); }
+    suRender();
+  }
+  function suClose(done) {
+    clearInterval(suTimer); suTimer = 0;
+    S.setupDone = true; save();
+    if (dSetup.open) dSetup.close();
+    loadAgents(true).then(render);
+    if (done && !S.tourDone) setTimeout(startTour, 300);
+  }
+  /** 시작 도우미 열기. auto면 준비된 AI가 하나라도 있을 때 열지 않는다. 열었으면 true */
+  async function startSetup(auto) {
+    try { await suLoad(); } catch (_) { return false; }
+    if (auto && suItems.some(suReady)) { S.setupDone = true; save(); return false; }
+    suView = { v: "list" }; suRender();
+    if (!dSetup.open) dSetup.showModal();
+    clearInterval(suTimer); suTimer = setInterval(suTick, 4000);
+    return true;
+  }
+  dSetup?.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if (d.suAsk) { suView = { v: "confirm", id: d.suAsk }; suRender(); }
+    else if (d.suGo) { suView = { v: d.suGo }; suRender(); }
+    else if (d.suInstall) {
+      b.disabled = true;
+      try { await api("POST", "/api/setup/install", { id: d.suInstall }); suView = { v: "list", id: d.suInstall, after: true }; await suTick(); }
+      catch (err) { toast(err.message); b.disabled = false; }
+    }
+    else if (d.suLogin) suLogin(d.suLogin);
+    else if (d.suReady) { suView = { v: "ready", id: d.suReady }; suRender(); }
+    else if ("suLater" in d) suClose(false);
+    else if ("suDone" in d) suClose(true);
+  });
+  dSetup?.addEventListener("close", () => { if (suTimer) suClose(false); });
+  $("#setup-again")?.addEventListener("click", () => { dSet.close(); go("home"); setTimeout(() => startSetup(false), 200); });
 })();

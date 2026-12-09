@@ -13,6 +13,7 @@ import type { DiscordReplies, TelegramReplies } from "./reply.ts";
 import { setServerLang, t } from "./i18n.ts";
 import { defaultAppDirs, findEditors, openIn, resolveTarget, type Launcher } from "./editors.ts";
 import { PhoneError, type Phone } from "./phone.ts";
+import { SetupError, type Setup } from "./setup.ts";
 
 export interface ApiContext {
   store: Store;
@@ -23,6 +24,7 @@ export interface ApiContext {
   port?: number;
   editorAppDirs?: string[];   // 시험용: 맥 앱을 찾을 폴더 (기본 /Applications · ~/Applications)
   launchEditor?: Launcher;    // 시험용: 편집기를 실제로 띄우지 않고 받기만
+  setup?: Setup;              // 시작 도우미 (main.ts가 채움)
   replies?: { telegram: TelegramReplies; discord: DiscordReplies };  // 메신저 답장으로 이어서 하기 (main.ts가 채움)
   phone?: {                   // 휴대폰 연결 (main.ts가 채움)
     phone: Phone;
@@ -88,6 +90,17 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, url: 
   const syncReplies = async () => { await ctx.replies?.telegram.sync(); await ctx.replies?.discord.sync(); };
   try {
     if (m === "GET" && p === "/api/health") return send(res, 200, { ok: true, version: ctx.version });
+
+    if (ctx.setup && p.startsWith("/api/setup")) {
+      if (m === "GET" && p === "/api/setup") return send(res, 200, { items: await ctx.setup.status() });
+      const act = m === "POST" && p.match(/^\/api\/setup\/(install|login)$/);
+      if (act) {
+        const id = String((await readJson(req)).id ?? "");
+        if (act[1] === "install") await ctx.setup.install(id); else await ctx.setup.login(id);
+        clearAgentCache();
+        return send(res, 200, { ok: true });
+      }
+    }
 
     if (m === "GET" && p === "/api/agents") return send(res, 200, { agents: await agentsList(ctx, url.searchParams.has("refresh")) });
 
@@ -278,6 +291,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, url: 
     return send(res, 404, { error: t("없는 API예요.") });
   } catch (e) {
     if (e instanceof PhoneError) return send(res, e.status, { error: e.message });
+    if (e instanceof SetupError) return send(res, e.status, { error: t(e.message) });
     if (e instanceof FolderError || e instanceof SecretError || e instanceof NotifyError) return send(res, e.status, { error: e.message });
     console.error("[api]", e);
     return send(res, 500, { error: t("서버에서 문제가 생겼어요. 터미널 창의 메시지를 확인해 주세요.") });

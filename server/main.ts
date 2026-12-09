@@ -1,4 +1,5 @@
 // 두레 서버: 화면 파일 + API + WebSocket. 127.0.0.1에서만 연다.
+import { Setup, withSetupDirs, type Opener, type Runner } from "./setup.ts";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -51,7 +52,9 @@ export interface ServerOptions {
   phonePort?: number;         // 휴대폰 입구 포트 (기본 8796, 시험은 0)
   tailscale?: TsRun | null;   // 시험용: 가짜 tailscale 명령 (null = 없음)
   pushFetch?: FetchLike;   // 시험용: 웹 푸시를 실제로 보내지 않음
-  certCheck?: (dnsName: string, ip: string) => Promise<boolean>;   // 시험용: 인증서 준비 확인 (기본: 실제로 https 접속해 봄)
+  certCheck?: (dnsName: string, ip: string) => Promise<boolean>;
+  setupRun?: Runner;    // 시험용: 설치·로그인 확인 명령을 실제로 실행하지 않음
+  setupOpen?: Opener;   // 시험용: 로그인 창을 실제로 띄우지 않음   // 시험용: 인증서 준비 확인 (기본: 실제로 https 접속해 봄)
 }
 
 export interface Running {
@@ -96,12 +99,14 @@ export function startServer(opts: ServerOptions): Promise<Running> {
   const api: ApiContext = {
     store: new Store(opts.dataDir ?? defaultDataDir(homeDir), homeDir),
     homeDir,
-    pathEnv: opts.pathEnv ?? process.env.PATH ?? "",
+    // 직접 켤 때는 Claude Code 공식 설치 위치(~/.local/bin)도 찾아본다. 시험은 넘겨준 PATH만 쓴다
+    pathEnv: opts.pathEnv ?? withSetupDirs(process.env.PATH ?? "", homeDir),
     version: VERSION,
     notifier: new Notifier(opts.pathEnv ?? process.env.PATH ?? "", opts.fetchImpl),
     editorAppDirs: opts.editorAppDirs,
     launchEditor: opts.launchEditor,
   };
+  api.setup = new Setup(() => api.pathEnv, { run: opts.setupRun, open: opts.setupOpen });
   const sessions = new Sessions(homeDir, api.pathEnv, api.store, api.notifier);
   if (opts.notifyGapMs !== undefined) sessions.notifyGap(opts.notifyGapMs);
   const phone = new Phone(api.store.dir, { fetchImpl: opts.pushFetch });

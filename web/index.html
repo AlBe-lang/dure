@@ -127,6 +127,11 @@
   </form>
 </dialog>
 
+<!-- 시작 도우미: 처음 켰을 때 AI 도구 설치 · 로그인 -->
+<dialog id="dlg-setup" class="dlg setup" aria-label="시작 준비">
+  <form method="dialog" id="setup-body"></form>
+</dialog>
+
 <!-- 새 대화 -->
 <dialog id="dlg-new" class="dlg">
   <form method="dialog" id="new-form">
@@ -249,7 +254,7 @@
           </div>
         </div>
       </details>
-      <button type="button" class="btn small" id="tour-again">사용 안내 다시 보기</button>
+      <div class="share-row"><button type="button" class="btn small" id="tour-again">사용 안내 다시 보기</button><button type="button" class="btn small" id="setup-again">AI 준비 다시 보기</button></div>
     </section>
 
     <section class="set-pane" data-pane="agents" role="tabpanel" id="agents-sec" hidden>
