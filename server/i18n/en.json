@@ -1,7 +1,7 @@
 {
  "Node 24 이상이 필요해요. 지금은 {version}예요.": "Dure needs Node 24 or later. You have {version}.",
  "  (시험용 홈 폴더: {dir})": "  (Test home folder: {dir})",
- "두레 {version}이 켜졌어요.": "Dure {version} is running.",
+ "두레가 켜졌어요 (v{version}).": "Dure {version} is running.",
  "  주소: {url}": "  Address: {url}",
  "  끄려면 이 창에서 Ctrl+C를 누르세요.": "  To quit, press Ctrl+C in this window.",
  "{port}번 포트를 이미 다른 프로그램이 쓰고 있어요. --port 로 다른 번호를 주세요.": "Another program is already using port {port}. Use --port to pick a different number.",

@@ -22,7 +22,7 @@ if (Number(process.versions.node.split(".")[0]) < 24) {
 try {
   const run = await startServer({ port, token: newToken(), webDir: WEB_DIR, homeDir });
   if (homeDir) console.log(t("  (시험용 홈 폴더: {dir})", { dir: homeDir }));
-  console.log(t("두레 {version}이 켜졌어요.", { version: VERSION }));
+  console.log(t("두레가 켜졌어요 (v{version}).", { version: VERSION }));
   console.log(t("  주소: {url}", { url: run.url }));
   console.log(t("  끄려면 이 창에서 Ctrl+C를 누르세요."));
   if (open) {
