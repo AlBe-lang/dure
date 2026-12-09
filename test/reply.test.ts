@@ -118,7 +118,10 @@ describe("텔레그램 답장으로 이어서 하기", () => {
     // 끝난 알림에 답장 → 그 대화로 부탁 (메신저에서)
     const notifs = said().filter((s) => /일을 끝냈어요/.test(s.body.text));
     assert.equal(notifs.length, 1);
-    const links = JSON.parse(readFileSync(join(data, "msg-links.json"), "utf8"));
+    // 번호 기록은 알림을 보낸 뒤 파일에 쓴다. 느린 컴퓨터(윈도우 CI)에서는 조금 늦게 쓰일 수 있다
+    const readLinks = () => { try { return JSON.parse(readFileSync(join(data, "msg-links.json"), "utf8")); } catch { return {}; } };
+    await wait(() => Object.keys(readLinks()).length >= 2);
+    const links = readLinks();
     if (!WIN) assert.equal(statSync(join(data, "msg-links.json")).mode & 0o777, 0o600);
     assert.deepEqual(Object.keys(links).map(Number).sort(), [askMsg, notifs[0].id].sort(), "알림 메시지 번호만 기억");
     assert.ok(Object.values(links).every((v: any) => v.pane === "r1"));
