@@ -1,0 +1,88 @@
+# 한 줄 설치 스크립트 시험: Node가 없는 상태에서 처음부터 설치해 보고, 두레가 켜지는지 본다. 비밀값은 쓰지 않는다.
+name: installer
+on:
+  push:
+    paths: [install.sh, install.ps1, .github/workflows/installer.yml]
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Also run the published one-liners from the homepage
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fresh install without Node
+        run: |
+          H="$RUNNER_TEMP/h"; mkdir -p "$H"
+          env -i HOME="$H" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh LANG=ko_KR.UTF-8 DURE_NO_START=1 bash install.sh
+          test -x "$H/.dure/node/bin/dure"
+          grep -q '.dure/node/bin' "$H/.zshrc"
+      - name: Second run reuses Node
+        run: |
+          H="$RUNNER_TEMP/h"
+          env -i HOME="$H" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh LANG=en_US.UTF-8 DURE_NO_START=1 bash install.sh | tee out.txt
+          grep -q 'downloaded earlier' out.txt
+          test "$(grep -c '.dure/node/bin' "$H/.zshrc")" = 1
+      - name: Dure starts
+        run: |
+          H="$RUNNER_TEMP/h"
+          env -i HOME="$H" PATH="$H/.dure/node/bin:/usr/bin:/bin" "$H/.dure/node/bin/dure" --no-open --port 8899 > run.txt 2>&1 &
+          for i in $(seq 1 20); do code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8899/ || true); [ "$code" = 403 ] && break; sleep 1; done
+          cat run.txt; test "$code" = 403
+      - name: Published one-liner
+        if: ${{ inputs.live }}
+        run: |
+          H="$RUNNER_TEMP/live"; mkdir -p "$H"
+          curl -fsSL https://albe-lang.github.io/dure/install.sh | env -i HOME="$H" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/zsh DURE_NO_START=1 bash
+          test -x "$H/.dure/node/bin/dure"
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fresh install without Node (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and $_ -notmatch 'nodejs|\\npm' }) -join ';'
+          if (Get-Command node.exe -ErrorAction SilentlyContinue) { throw "node still on PATH" }
+          $env:DURE_NO_START = '1'
+          Invoke-Expression (Get-Content install.ps1 -Raw -Encoding UTF8)
+          if (-not (Test-Path "$env:USERPROFILE\.dure\node\node.exe")) { throw "node not installed" }
+          $user = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($user -notmatch [regex]::Escape("$env:USERPROFILE\.dure\node")) { throw "PATH not updated" }
+      - name: Second run reuses Node
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + (($env:Path -split ';' | Where-Object { $_ -and $_ -notmatch 'nodejs|\\npm' }) -join ';')
+          $env:DURE_NO_START = '1'
+          $before = (Get-Item "$env:USERPROFILE\.dure\node\node.exe").LastWriteTimeUtc
+          Invoke-Expression (Get-Content install.ps1 -Raw -Encoding UTF8)
+          if ((Get-Item "$env:USERPROFILE\.dure\node\node.exe").LastWriteTimeUtc -ne $before) { throw "Node was downloaded again" }
+      - name: Dure starts
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+          $p = Start-Process -FilePath (Get-Command dure.cmd).Source -ArgumentList '--no-open', '--port', '8899' -PassThru -NoNewWindow -RedirectStandardOutput run.txt -RedirectStandardError err.txt
+          $code = 0
+          for ($i = 0; $i -lt 30 -and $code -ne 403; $i++) {
+            Start-Sleep 1
+            try { Invoke-WebRequest http://127.0.0.1:8899/ -UseBasicParsing | Out-Null } catch { if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode } }
+          }
+          Get-Content run.txt, err.txt
+          if ($code -ne 403) { throw "Dure did not answer" }
+      - name: Published one-liner
+        if: ${{ inputs.live }}
+        shell: powershell
+        run: |
+          Remove-Item "$env:USERPROFILE\.dure" -Recurse -Force -ErrorAction SilentlyContinue
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and $_ -notmatch 'nodejs|\\npm|\.dure' }) -join ';'
+          $env:DURE_NO_START = '1'
+          irm https://albe-lang.github.io/dure/install.ps1 | iex
+          if (-not (Test-Path "$env:USERPROFILE\.dure\node\node.exe")) { throw "live install failed" }
