@@ -49,15 +49,15 @@ main() {
     [ -d "$gdir/lib/node_modules" ] && gdir="$gdir/lib/node_modules"
     if [ "$major" -ge "${NODE_LINE}" ] && [ -w "$gdir" ]; then
       use_own=0
-      say "✓ 이미 있는 Node.js $(node -v)를 써요." "✓ Using your Node.js $(node -v)."
+      say "✓ 이미 설치된 Node.js를 써요 ($(node -v))." "✓ Using your Node.js $(node -v)."
     fi
   fi
 
   if [ "$use_own" = 1 ]; then
     if [ -x "$DIR/bin/node" ] && [ "$("$DIR/bin/node" -p 'process.versions.node.split(".")[0]')" -ge "${NODE_LINE}" ]; then
-      say "✓ 전에 받아 둔 Node.js $("$DIR/bin/node" -v)를 써요." "✓ Using the Node.js $("$DIR/bin/node" -v) downloaded earlier."
+      say "✓ 전에 받아 둔 Node.js를 써요 ($("$DIR/bin/node" -v))." "✓ Using the Node.js $("$DIR/bin/node" -v) downloaded earlier."
     else
-      say "Node.js ${NODE_LINE}을 받고 있어요. 1~2분 걸려요." "Downloading Node.js ${NODE_LINE}. This takes a minute or two."
+      say "Node.js ${NODE_LINE} 버전을 받고 있어요. 1~2분 걸려요." "Downloading Node.js ${NODE_LINE}. This takes a minute or two."
       local base="https://nodejs.org/dist/latest-v${NODE_LINE}.x"
       tmp="$(mktemp -d)"
       trap 'rm -rf "$tmp"' EXIT
@@ -75,7 +75,7 @@ main() {
       rm -rf "$DIR"
       mkdir -p "$(dirname "$DIR")"
       mv "$tmp/x/${file%.tar.gz}" "$DIR"
-      say "✓ Node.js $("$DIR/bin/node" -v)를 ~/.dure/node 에 넣었어요." "✓ Node.js $("$DIR/bin/node" -v) is in ~/.dure/node."
+      say "✓ Node.js를 ~/.dure/node 에 넣었어요 ($("$DIR/bin/node" -v))." "✓ Node.js $("$DIR/bin/node" -v) is in ~/.dure/node."
     fi
     export PATH="$DIR/bin:$PATH"
   fi
