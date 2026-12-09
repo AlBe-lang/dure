@@ -16,7 +16,7 @@ import { setServerLang, t } from "./i18n.ts";
 import { defaultDataDir } from "./migrate.ts";
 import { DEVICE_COOKIE, deviceCookie, findTailscale, Phone, PhoneError, serveOff, serveOn, tsRunner, tsState, waitCert, type FetchLike, type TsRun, type TsState } from "./phone.ts";
 
-export const VERSION = "0.1.3";
+export const VERSION = "0.1.4";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
