@@ -40,11 +40,11 @@ function Install-Dure {
   $node = Get-Command node.exe -ErrorAction SilentlyContinue
   if ((Test-Path "$Dir\node.exe") -and (Major "$Dir\node.exe") -ge $NodeLine) {
     Add-UserPath $Dir
-    Say "✓ 전에 받아 둔 Node.js $(& "$Dir\node.exe" -v)를 써요." "✓ Using the Node.js $(& "$Dir\node.exe" -v) downloaded earlier."
+    Say "✓ 전에 받아 둔 Node.js를 써요 ($(& "$Dir\node.exe" -v))." "✓ Using the Node.js $(& "$Dir\node.exe" -v) downloaded earlier."
   } elseif ($node -and (Major $node.Source) -ge $NodeLine -and (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-    Say "✓ 이미 있는 Node.js $(& $node.Source -v)를 써요." "✓ Using your Node.js $(& $node.Source -v)."
+    Say "✓ 이미 설치된 Node.js를 써요 ($(& $node.Source -v))." "✓ Using your Node.js $(& $node.Source -v)."
   } else {
-    Say "Node.js ${NodeLine}을 받고 있어요. 1~2분 걸려요." "Downloading Node.js ${NodeLine}. This takes a minute or two."
+    Say "Node.js ${NodeLine} 버전을 받고 있어요. 1~2분 걸려요." "Downloading Node.js ${NodeLine}. This takes a minute or two."
     $base = "https://nodejs.org/dist/latest-v$NodeLine.x"
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ("dure-" + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -63,7 +63,7 @@ function Install-Dure {
       Move-Item "$tmp\x\$($file -replace '\.zip$', '')" $Dir
     } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
     Add-UserPath $Dir
-    Say "✓ Node.js $(& "$Dir\node.exe" -v)를 .dure\node 에 넣었어요." "✓ Node.js $(& "$Dir\node.exe" -v) is in .dure\node."
+    Say "✓ Node.js를 .dure\node 에 넣었어요 ($(& "$Dir\node.exe" -v))." "✓ Node.js $(& "$Dir\node.exe" -v) is in .dure\node."
   }
 
   # 2. Dure (npm.cmd, not npm.ps1, so script policies don't get in the way)
