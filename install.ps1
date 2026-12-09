@@ -84,4 +84,15 @@ function Install-Dure {
   & (Join-Path $prefix "dure.cmd")
 }
 
-try { Install-Dure } catch { if ("$_" -ne "dure-install-failed") { Write-Host "X $_" -ForegroundColor Red } }
+# Windows PowerShell may read this file with the wrong text encoding when it comes from the web,
+# which breaks the Korean messages. If that happened, fetch it again and read it as UTF-8.
+$probe = "두레"
+if ($probe.Length -ne 2 -and -not $env:DURE_UTF8) {
+  $env:DURE_UTF8 = "1"
+  try {
+    $bytes = (Invoke-WebRequest "https://albe-lang.github.io/dure/install.ps1" -UseBasicParsing).RawContentStream.ToArray()
+    Invoke-Expression ([Text.Encoding]::UTF8.GetString($bytes))
+  } finally { Remove-Item Env:DURE_UTF8 -ErrorAction SilentlyContinue }
+} else {
+  try { Install-Dure } catch { if ("$_" -ne "dure-install-failed") { Write-Host "X $_" -ForegroundColor Red } }
+}
