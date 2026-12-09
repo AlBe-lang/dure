@@ -4,7 +4,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, posix, win32 } from "node:path";
 import { which } from "./agents/discover.ts";
 import { pathDelimiter, resolveLaunch } from "./proc.ts";
 
@@ -36,7 +36,7 @@ export const SETUP: SetupItem[] = [
 export function withSetupDirs(pathEnv: string, homeDir: string, platform: NodeJS.Platform = process.platform, nodeDir = dirname(process.execPath)): string {
   const d = pathDelimiter(platform);
   const have = new Set(pathEnv.split(d));
-  const extra = [join(homeDir, ".local", "bin"), nodeDir].filter((x) => !have.has(x));
+  const extra = [(platform === "win32" ? win32 : posix).join(homeDir, ".local", "bin"), nodeDir].filter((x) => !have.has(x));
   return [pathEnv, ...extra].filter(Boolean).join(d);
 }
 
